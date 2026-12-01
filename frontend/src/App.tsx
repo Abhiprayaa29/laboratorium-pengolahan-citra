@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import type {
   HistogramData,
   ImageStats,
@@ -32,11 +32,35 @@ export const App: React.FC = () => {
   const [originalHistogram, setOriginalHistogram] = useState<HistogramData | null>(null);
   const [processedHistogram, setProcessedHistogram] = useState<HistogramData | null>(null);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
+  const [isCameraActive, setIsCameraActive] = useState<boolean>(false);
 
   // Pipeline State
   const [pipelineSteps, setPipelineSteps] = useState<PipelineStep[]>([]);
   const [selectedStepId, setSelectedStepId] = useState<string | null>(null);
   const [stageResults, setStageResults] = useState<Map<string, StepExecutionResult>>(new Map());
+
+  const pipelineStepsRef = useRef<PipelineStep[]>(pipelineSteps);
+  const selectedStepIdRef = useRef<string | null>(selectedStepId);
+  const backendConnectedRef = useRef<boolean | null>(backendConnected);
+  const lastAnalyzeTimeRef = useRef<number>(0);
+  const lastLiveErrorTimeRef = useRef<number>(0);
+
+  useEffect(() => {
+    pipelineStepsRef.current = pipelineSteps;
+  }, [pipelineSteps]);
+
+  useEffect(() => {
+    selectedStepIdRef.current = selectedStepId;
+  }, [selectedStepId]);
+
+  useEffect(() => {
+    backendConnectedRef.current = backendConnected;
+  }, [backendConnected]);
+
+  const hasEnabledSteps = useMemo(
+    () => pipelineSteps.some((step) => step.enabled),
+    [pipelineSteps]
+  );
 
   // Modals
   const [activeTheoryOp, setActiveTheoryOp] = useState<OperationMetadata | null>(null);
@@ -110,6 +134,88 @@ export const App: React.FC = () => {
       setErrorMessage(err.response?.data?.detail || 'Gagal menganalisis citra masukan.');
     }
   };
+
+  // Handle Realtime Camera Frame
+  const handleCameraFrame = useCallback(async (frameBase64: string) => {
+    const currentSteps = pipelineStepsRef.current;
+    const enabledSteps = currentSteps.filter((s) => s.enabled);
+
+    if (enabledSteps.length > 0 && backendConnectedRef.current !== false) {
+      const now = Date.now();
+      const shouldUpdateHistogram = now - lastAnalyzeTimeRef.current >= 500;
+      const lastEnabledId = enabledSteps[enabledSteps.length - 1]?.step_id;
+      const needsIntermediateImages =
+        enabledSteps.length > 1 &&
+        Boolean(selectedStepIdRef.current && selectedStepIdRef.current !== lastEnabledId);
+
+      try {
+        const response = await api.executePipeline(
+          frameBase64,
+          currentSteps,
+          needsIntermediateImages,
+          shouldUpdateHistogram
+        );
+        if (response.success) {
+          setProcessedImage(response.final_image_base64);
+          setImageStats(response.final_stats);
+
+          if (shouldUpdateHistogram) {
+            lastAnalyzeTimeRef.current = now;
+            if (response.initial_histogram) {
+              setOriginalHistogram(response.initial_histogram);
+            }
+            if (response.final_histogram) {
+              setProcessedHistogram(response.final_histogram);
+            }
+          }
+
+          const resultsMap = new Map<string, StepExecutionResult>();
+          for (const stage of response.stages) {
+            resultsMap.set(stage.step_id, stage);
+          }
+          setStageResults(resultsMap);
+          return;
+        }
+      } catch (err: any) {
+        const errNow = Date.now();
+        if (errNow - lastLiveErrorTimeRef.current > 4000) {
+          lastLiveErrorTimeRef.current = errNow;
+          setErrorMessage(err.response?.data?.detail || 'Gagal memproses frame kamera di backend.');
+        }
+      }
+      return;
+    }
+
+    setProcessedImage(null);
+    setStageResults(new Map());
+
+    const now = Date.now();
+    if (backendConnectedRef.current !== false && now - lastAnalyzeTimeRef.current >= 700) {
+      lastAnalyzeTimeRef.current = now;
+      try {
+        const analyzed = await api.analyzeImage(frameBase64);
+        setImageStats(analyzed.stats);
+        setOriginalHistogram(analyzed.histogram);
+        setProcessedHistogram(analyzed.histogram);
+      } catch {
+        // Ignore transient histogram errors during live stream
+      }
+    }
+  }, []);
+
+  const handleCameraStateChange = useCallback((active: boolean) => {
+    setIsCameraActive(active);
+    if (active) {
+      setErrorMessage(null);
+      setProcessedImage(null);
+      setStageResults(new Map());
+      lastAnalyzeTimeRef.current = 0;
+    }
+  }, []);
+
+  const handleCameraError = useCallback((message: string) => {
+    setErrorMessage(message);
+  }, []);
 
   // Add Operation to Pipeline
   const handleAddOperation = (op: OperationMetadata) => {
@@ -330,7 +436,12 @@ export const App: React.FC = () => {
                 selectedStageResult={selectedStageResult}
                 imageStats={imageStats}
                 isProcessing={isProcessing}
+                isCameraActive={isCameraActive}
+                hasEnabledSteps={hasEnabledSteps}
                 onImageSelected={handleImageSelected}
+                onCameraFrame={handleCameraFrame}
+                onCameraStateChange={handleCameraStateChange}
+                onCameraError={handleCameraError}
                 onDownloadFinal={handleDownloadImage}
                 onResetOriginal={() => {
                   setOriginalImage(null);

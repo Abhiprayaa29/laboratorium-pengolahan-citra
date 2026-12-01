@@ -215,6 +215,7 @@ export const HistogramWorkspace: React.FC<HistogramWorkspaceProps> = ({
                     stroke="#ef4444"
                     fill="#ef4444"
                     fillOpacity={0.2}
+                    isAnimationActive={false}
                   />
                   <Area
                     type="monotone"
@@ -223,6 +224,7 @@ export const HistogramWorkspace: React.FC<HistogramWorkspaceProps> = ({
                     stroke="#10b981"
                     fill="#10b981"
                     fillOpacity={0.2}
+                    isAnimationActive={false}
                   />
                   <Area
                     type="monotone"
@@ -231,6 +233,7 @@ export const HistogramWorkspace: React.FC<HistogramWorkspaceProps> = ({
                     stroke="#3b82f6"
                     fill="#3b82f6"
                     fillOpacity={0.2}
+                    isAnimationActive={false}
                   />
                 </>
               )}
@@ -246,6 +249,7 @@ export const HistogramWorkspace: React.FC<HistogramWorkspaceProps> = ({
                       fill="#94a3b8"
                       fillOpacity={0.15}
                       strokeDasharray="3 3"
+                      isAnimationActive={false}
                     />
                   )}
                   <Area
@@ -255,6 +259,7 @@ export const HistogramWorkspace: React.FC<HistogramWorkspaceProps> = ({
                     stroke="#334155"
                     fill="#334155"
                     fillOpacity={0.25}
+                    isAnimationActive={false}
                   />
                 </>
               )}
@@ -267,6 +272,7 @@ export const HistogramWorkspace: React.FC<HistogramWorkspaceProps> = ({
                   stroke="#ef4444"
                   fill="#ef4444"
                   fillOpacity={0.3}
+                  isAnimationActive={false}
                 />
               )}
 
@@ -278,6 +284,7 @@ export const HistogramWorkspace: React.FC<HistogramWorkspaceProps> = ({
                   stroke="#10b981"
                   fill="#10b981"
                   fillOpacity={0.3}
+                  isAnimationActive={false}
                 />
               )}
 
@@ -289,6 +296,7 @@ export const HistogramWorkspace: React.FC<HistogramWorkspaceProps> = ({
                   stroke="#2563eb"
                   fill="#2563eb"
                   fillOpacity={0.3}
+                  isAnimationActive={false}
                 />
               )}
             </AreaChart>

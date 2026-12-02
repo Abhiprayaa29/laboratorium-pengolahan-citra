@@ -208,10 +208,44 @@ export const HistogramWorkspace: React.FC<HistogramWorkspaceProps> = ({
 
               {selectedChannel === 'rgb' && (
                 <>
+                  {compareMode === 'compare' && (
+                    <>
+                      <Area
+                        type="monotone"
+                        dataKey="orig_r"
+                        name="Asli (Red)"
+                        stroke="#f43f5e"
+                        strokeOpacity={0.55}
+                        strokeDasharray="3 3"
+                        fill="none"
+                        isAnimationActive={false}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="orig_g"
+                        name="Asli (Green)"
+                        stroke="#10b981"
+                        strokeOpacity={0.55}
+                        strokeDasharray="3 3"
+                        fill="none"
+                        isAnimationActive={false}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="orig_b"
+                        name="Asli (Blue)"
+                        stroke="#38bdf8"
+                        strokeOpacity={0.55}
+                        strokeDasharray="3 3"
+                        fill="none"
+                        isAnimationActive={false}
+                      />
+                    </>
+                  )}
                   <Area
                     type="monotone"
                     dataKey={compareMode === 'original' ? 'orig_r' : 'proc_r'}
-                    name="Red"
+                    name={compareMode === 'original' ? 'Asli (Red)' : 'Hasil (Red)'}
                     stroke="#f43f5e"
                     fill="#f43f5e"
                     fillOpacity={0.18}
@@ -220,7 +254,7 @@ export const HistogramWorkspace: React.FC<HistogramWorkspaceProps> = ({
                   <Area
                     type="monotone"
                     dataKey={compareMode === 'original' ? 'orig_g' : 'proc_g'}
-                    name="Green"
+                    name={compareMode === 'original' ? 'Asli (Green)' : 'Hasil (Green)'}
                     stroke="#10b981"
                     fill="#10b981"
                     fillOpacity={0.18}
@@ -229,7 +263,7 @@ export const HistogramWorkspace: React.FC<HistogramWorkspaceProps> = ({
                   <Area
                     type="monotone"
                     dataKey={compareMode === 'original' ? 'orig_b' : 'proc_b'}
-                    name="Blue"
+                    name={compareMode === 'original' ? 'Asli (Blue)' : 'Hasil (Blue)'}
                     stroke="#38bdf8"
                     fill="#38bdf8"
                     fillOpacity={0.18}
@@ -245,9 +279,9 @@ export const HistogramWorkspace: React.FC<HistogramWorkspaceProps> = ({
                       type="monotone"
                       dataKey="orig_gray"
                       name="Asli (Luma)"
-                      stroke="#64748b"
-                      fill="#64748b"
-                      fillOpacity={0.15}
+                      stroke="#94a3b8"
+                      fill="#94a3b8"
+                      fillOpacity={0.12}
                       strokeDasharray="3 3"
                       isAnimationActive={false}
                     />
@@ -255,7 +289,7 @@ export const HistogramWorkspace: React.FC<HistogramWorkspaceProps> = ({
                   <Area
                     type="monotone"
                     dataKey={compareMode === 'original' ? 'orig_gray' : 'proc_gray'}
-                    name="Hasil (Luma)"
+                    name={compareMode === 'original' ? 'Asli (Luma)' : 'Hasil (Luma)'}
                     stroke="#F5B014"
                     fill="#F5B014"
                     fillOpacity={0.25}
@@ -265,39 +299,81 @@ export const HistogramWorkspace: React.FC<HistogramWorkspaceProps> = ({
               )}
 
               {selectedChannel === 'red' && (
-                <Area
-                  type="monotone"
-                  dataKey={compareMode === 'original' ? 'orig_r' : 'proc_r'}
-                  name="Saluran Merah (R)"
-                  stroke="#f43f5e"
-                  fill="#f43f5e"
-                  fillOpacity={0.28}
-                  isAnimationActive={false}
-                />
+                <>
+                  {compareMode === 'compare' && (
+                    <Area
+                      type="monotone"
+                      dataKey="orig_r"
+                      name="Asli (Red)"
+                      stroke="#94a3b8"
+                      fill="#94a3b8"
+                      fillOpacity={0.12}
+                      strokeDasharray="3 3"
+                      isAnimationActive={false}
+                    />
+                  )}
+                  <Area
+                    type="monotone"
+                    dataKey={compareMode === 'original' ? 'orig_r' : 'proc_r'}
+                    name={compareMode === 'original' ? 'Asli (Red)' : 'Hasil (Red)'}
+                    stroke="#f43f5e"
+                    fill="#f43f5e"
+                    fillOpacity={0.28}
+                    isAnimationActive={false}
+                  />
+                </>
               )}
 
               {selectedChannel === 'green' && (
-                <Area
-                  type="monotone"
-                  dataKey={compareMode === 'original' ? 'orig_g' : 'proc_g'}
-                  name="Saluran Hijau (G)"
-                  stroke="#10b981"
-                  fill="#10b981"
-                  fillOpacity={0.28}
-                  isAnimationActive={false}
-                />
+                <>
+                  {compareMode === 'compare' && (
+                    <Area
+                      type="monotone"
+                      dataKey="orig_g"
+                      name="Asli (Green)"
+                      stroke="#94a3b8"
+                      fill="#94a3b8"
+                      fillOpacity={0.12}
+                      strokeDasharray="3 3"
+                      isAnimationActive={false}
+                    />
+                  )}
+                  <Area
+                    type="monotone"
+                    dataKey={compareMode === 'original' ? 'orig_g' : 'proc_g'}
+                    name={compareMode === 'original' ? 'Asli (Green)' : 'Hasil (Green)'}
+                    stroke="#10b981"
+                    fill="#10b981"
+                    fillOpacity={0.28}
+                    isAnimationActive={false}
+                  />
+                </>
               )}
 
               {selectedChannel === 'blue' && (
-                <Area
-                  type="monotone"
-                  dataKey={compareMode === 'original' ? 'orig_b' : 'proc_b'}
-                  name="Saluran Biru (B)"
-                  stroke="#38bdf8"
-                  fill="#38bdf8"
-                  fillOpacity={0.28}
-                  isAnimationActive={false}
-                />
+                <>
+                  {compareMode === 'compare' && (
+                    <Area
+                      type="monotone"
+                      dataKey="orig_b"
+                      name="Asli (Blue)"
+                      stroke="#94a3b8"
+                      fill="#94a3b8"
+                      fillOpacity={0.12}
+                      strokeDasharray="3 3"
+                      isAnimationActive={false}
+                    />
+                  )}
+                  <Area
+                    type="monotone"
+                    dataKey={compareMode === 'original' ? 'orig_b' : 'proc_b'}
+                    name={compareMode === 'original' ? 'Asli (Blue)' : 'Hasil (Blue)'}
+                    stroke="#38bdf8"
+                    fill="#38bdf8"
+                    fillOpacity={0.28}
+                    isAnimationActive={false}
+                  />
+                </>
               )}
             </AreaChart>
           </ResponsiveContainer>

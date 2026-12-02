@@ -65,7 +65,7 @@ class ThresholdingOperation(BaseImageOperation):
 
     def process(self, image: np.ndarray, config: Dict[str, Any]) -> np.ndarray:
         if len(image.shape) == 3:
-            gray = cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
+            gray = cv2.cvtColor(image[:, :, :3], cv2.COLOR_RGB2GRAY)
         else:
             gray = image
 
@@ -112,10 +112,16 @@ class EqualizationOperation(BaseImageOperation):
             equalized = cv2.equalizeHist(image)
             return np.stack([equalized, equalized, equalized], axis=2)
 
+        has_alpha = image.shape[2] == 4
+        rgb = image[:, :, :3] if has_alpha else image
+
         # Citra warna RGB: konversi ke YCrCb, ekualisasi channel Y (Luminansi), lalu konversi kembali ke RGB
-        ycrcb = cv2.cvtColor(image, cv2.COLOR_RGB2YCrCb)
+        ycrcb = cv2.cvtColor(rgb, cv2.COLOR_RGB2YCrCb)
         ycrcb[:, :, 0] = cv2.equalizeHist(ycrcb[:, :, 0])
-        return cv2.cvtColor(ycrcb, cv2.COLOR_YCrCb2RGB)
+        out = cv2.cvtColor(ycrcb, cv2.COLOR_YCrCb2RGB)
+        if has_alpha:
+            return np.dstack([out, image[:, :, 3]])
+        return out
 
 
 class EdgeDetectionOperation(BaseImageOperation):
@@ -175,7 +181,7 @@ class EdgeDetectionOperation(BaseImageOperation):
 
     def process(self, image: np.ndarray, config: Dict[str, Any]) -> np.ndarray:
         if len(image.shape) == 3:
-            gray = cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
+            gray = cv2.cvtColor(image[:, :, :3], cv2.COLOR_RGB2GRAY)
         else:
             gray = image
 

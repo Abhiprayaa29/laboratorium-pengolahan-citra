@@ -1,11 +1,10 @@
 import React from 'react';
 import {
   X,
-  FlaskConical,
+  Aperture,
   Layers,
   Code2,
   CheckCircle2,
-  Clock,
 } from 'lucide-react';
 
 interface AboutModalProps {
@@ -17,17 +16,17 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 z-50 bg-[#0B0D10]/75 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="bg-[#181B22] rounded-lg max-w-2xl w-full max-h-[85vh] flex flex-col border border-[#282D37] overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+        <div className="px-5 py-3.5 border-b border-[#282D37] flex items-center justify-between bg-[#14171D]">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shadow-xs">
-              <FlaskConical className="w-4 h-4" />
+            <div className="w-8 h-8 rounded-md bg-[#E5A00D] text-[#0B0D10] flex items-center justify-center">
+              <Aperture className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900">Tentang Laboratorium LPCD</h2>
-              <p className="text-xs text-slate-500">
+              <h2 className="text-sm font-semibold text-[#F2F4F7]">Tentang Laboratorium LPCD</h2>
+              <p className="text-[11px] text-[#8891A0]">
                 Laboratorium Pengolahan Citra Digital — Platform Akademik Terpadu
               </p>
             </div>
@@ -35,110 +34,99 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
 
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition-colors"
+            className="p-1.5 rounded text-[#8891A0] hover:text-[#F2F4F7] hover:bg-[#222732] transition-colors cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-6 overflow-y-auto space-y-5 text-xs text-slate-600 leading-relaxed">
-          {/* Deskripsi */}
+        <div className="p-5 overflow-y-auto space-y-4 text-xs text-[#8891A0] leading-relaxed">
           <div>
-            <h3 className="font-bold text-slate-900 text-xs mb-1">Tujuan & Filosofi Platform</h3>
+            <h3 className="font-semibold text-[#F2F4F7] text-xs mb-1">Tujuan & Filosofi Platform</h3>
             <p>
-              <strong>Laboratorium Pengolahan Citra Digital (LPCD)</strong> adalah platform web akademik yang dirancang secara modular untuk memfasilitasi praktikum dan riset pengolahan citra digital di perguruan tinggi. Seluruh algoritma pengolahan citra dijalankan secara murni pada backend <strong>Python 3.13 dan OpenCV (`opencv-python-headless`)</strong>, menjamin hasil komputasi matematis yang akurat tanpa manipulasi tampilan semata.
+              <strong className="text-[#C5CBD6]">Laboratorium Pengolahan Citra Digital (LPCD)</strong> adalah platform web akademik modular untuk praktikum pengolahan citra digital. Seluruh algoritma dijalankan secara murni pada backend <strong className="text-[#C5CBD6]">Python dan OpenCV</strong>, menjamin komputasi matematis yang akurat tanpa manipulasi CSS filter semata.
             </p>
           </div>
 
-          {/* Cakupan Bidang Ilmu */}
           <div>
-            <h3 className="font-bold text-slate-900 text-xs mb-2 flex items-center gap-1.5 text-blue-700">
-              <Layers className="w-4 h-4" />
-              Cakupan Kategori Pengolahan Citra
+            <h3 className="font-semibold text-[#F2F4F7] text-xs mb-2 flex items-center gap-1.5">
+              <Layers className="w-4 h-4 text-[#E5A00D]" />
+              Cakupan Kategori Pengolahan Citra (14 Operasi Aktif)
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {/* Morfologi & Geometri (Selesai) */}
-              <div className="p-3 rounded-lg border border-emerald-200 bg-emerald-50/40">
+              <div className="p-3 rounded-md border border-[#282D37] bg-[#13161B]">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="font-bold text-slate-900">Morfologi & Transformasi Geometri</span>
-                  <span className="text-[10px] font-semibold text-emerald-700 flex items-center gap-0.5">
+                  <span className="font-semibold text-[#F2F4F7]">Morfologi & Geometri</span>
+                  <span className="text-[10px] font-medium text-emerald-400 flex items-center gap-1">
                     <CheckCircle2 className="w-3 h-3" />
-                    Siap Digunakan
+                    Aktif
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500 mb-1">Manipulasi bentuk objek & koordinat spasial</p>
-                <ul className="text-[10px] text-slate-700 list-disc list-inside space-y-0.5">
-                  <li>Erosi (Erosion) — rect, ellipse, cross</li>
-                  <li>Dilasi (Dilation) — rect, ellipse, cross</li>
-                  <li>Pencerminan (Mirroring) — horiz, vert, both</li>
-                </ul>
+                <p className="text-[11px] text-[#8891A0] mb-1">Manipulasi bentuk objek & koordinat spasial</p>
+                <p className="text-[10px] font-mono text-[#C5CBD6]">Erosi, Dilasi, Pencerminan</p>
               </div>
 
-              {/* Transformasi Warna */}
-              <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/60">
+              <div className="p-3 rounded-md border border-[#282D37] bg-[#13161B]">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="font-bold text-slate-900">Transformasi Warna & Intensitas</span>
-                  <span className="text-[10px] font-medium text-amber-700 flex items-center gap-0.5">
-                    <Clock className="w-3 h-3" />
-                    Dalam Pengembangan
+                  <span className="font-semibold text-[#F2F4F7]">Warna & Intensitas</span>
+                  <span className="text-[10px] font-medium text-emerald-400 flex items-center gap-1">
+                    <CheckCircle2 className="w-3 h-3" />
+                    Aktif
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500 mb-1">Manipulasi kanal dan spektrum warna</p>
-                <p className="text-[10px] text-slate-400">Grayscale, Negative, Sepia, Brightness</p>
+                <p className="text-[11px] text-[#8891A0] mb-1">Manipulasi kanal dan spektrum warna</p>
+                <p className="text-[10px] font-mono text-[#C5CBD6]">Grayscale, Negative, Sepia, Brightness</p>
               </div>
 
-              {/* Filter Spasial */}
-              <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/60">
+              <div className="p-3 rounded-md border border-[#282D37] bg-[#13161B]">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="font-bold text-slate-900">Penyaringan Spasial & Efek Visual</span>
-                  <span className="text-[10px] font-medium text-amber-700 flex items-center gap-0.5">
-                    <Clock className="w-3 h-3" />
-                    Dalam Pengembangan
+                  <span className="font-semibold text-[#F2F4F7]">Filter Spasial & Efek</span>
+                  <span className="text-[10px] font-medium text-emerald-400 flex items-center gap-1">
+                    <CheckCircle2 className="w-3 h-3" />
+                    Aktif
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500 mb-1">Konvolusi kernel frekuensi spasial</p>
-                <p className="text-[10px] text-slate-400">Gaussian Blur, Sharpening, Emboss, Sketch</p>
+                <p className="text-[11px] text-[#8891A0] mb-1">Konvolusi kernel frekuensi spasial</p>
+                <p className="text-[10px] font-mono text-[#C5CBD6]">Gaussian Blur, Sharpening, Emboss, Sketch</p>
               </div>
 
-              {/* Segmentasi & Tepi */}
-              <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/60">
+              <div className="p-3 rounded-md border border-[#282D37] bg-[#13161B]">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="font-bold text-slate-900">Segmentasi, Histogram & Deteksi Tepi</span>
-                  <span className="text-[10px] font-medium text-amber-700 flex items-center gap-0.5">
-                    <Clock className="w-3 h-3" />
-                    Dalam Pengembangan
+                  <span className="font-semibold text-[#F2F4F7]">Segmentasi & Deteksi Tepi</span>
+                  <span className="text-[10px] font-medium text-emerald-400 flex items-center gap-1">
+                    <CheckCircle2 className="w-3 h-3" />
+                    Aktif
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500 mb-1">Pemisahan objek & batas kontur</p>
-                <p className="text-[10px] text-slate-400">Thresholding, Equalization, Edge Detection</p>
+                <p className="text-[11px] text-[#8891A0] mb-1">Pemisahan objek & batas kontur</p>
+                <p className="text-[10px] font-mono text-[#C5CBD6]">Thresholding, Equalization, Sobel Edge</p>
               </div>
             </div>
           </div>
 
-          {/* Arsitektur Teknologi */}
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
-            <h4 className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
-              <Code2 className="w-3.5 h-3.5 text-blue-600" />
+          <div className="p-3 rounded-md bg-[#13161B] border border-[#282D37] space-y-1.5">
+            <h4 className="font-semibold text-[#F2F4F7] text-xs flex items-center gap-1.5">
+              <Code2 className="w-3.5 h-3.5 text-[#E5A00D]" />
               Spesifikasi Teknologi
             </h4>
-            <div className="grid grid-cols-2 gap-2 text-[11px]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
               <div>
-                <strong>Backend:</strong> Python 3.13, FastAPI, OpenCV, NumPy, Pydantic, Pytest.
+                <strong className="text-[#C5CBD6]">Backend:</strong> Python 3.13, FastAPI, OpenCV, NumPy, Pydantic, Pytest.
               </div>
               <div>
-                <strong>Frontend:</strong> React 19, TypeScript, Vite, Tailwind CSS, dnd-kit, Recharts.
+                <strong className="text-[#C5CBD6]">Frontend:</strong> React 19, TypeScript, Vite, Tailwind CSS, dnd-kit, Recharts.
               </div>
             </div>
           </div>
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
-          <span className="text-[11px] text-slate-400">Lisensi Akademik Bebas • Laboratorium Pengolahan Citra Digital</span>
+        <div className="px-5 py-3 border-t border-[#282D37] bg-[#14171D] flex items-center justify-between">
+          <span className="text-[11px] font-mono text-[#8891A0]">LPCD · OpenCV Academic Workbench</span>
           <button
             onClick={onClose}
-            className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-semibold"
+            className="px-4 py-1.5 bg-[#222732] hover:bg-[#2B313F] text-[#F2F4F7] border border-[#323846] rounded text-xs font-semibold cursor-pointer"
           >
             Tutup
           </button>

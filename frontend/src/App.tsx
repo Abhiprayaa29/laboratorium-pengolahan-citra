@@ -16,6 +16,7 @@ import { HistogramWorkspace } from './components/HistogramWorkspace';
 import { AcademicTheoryModal } from './components/AcademicTheoryModal';
 import { PresetModal } from './components/PresetModal';
 import { AboutModal } from './components/AboutModal';
+import { loadSampleColorImage } from './utils/sampleImages';
 import { AlertCircle, CheckCircle } from 'lucide-react';
 
 export const App: React.FC = () => {
@@ -28,6 +29,7 @@ export const App: React.FC = () => {
   // Image & Processing State
   const [originalImage, setOriginalImage] = useState<string | null>(null);
   const [processedImage, setProcessedImage] = useState<string | null>(null);
+  const [originalStats, setOriginalStats] = useState<ImageStats | null>(null);
   const [imageStats, setImageStats] = useState<ImageStats | null>(null);
   const [originalHistogram, setOriginalHistogram] = useState<HistogramData | null>(null);
   const [processedHistogram, setProcessedHistogram] = useState<HistogramData | null>(null);
@@ -44,6 +46,7 @@ export const App: React.FC = () => {
   const backendConnectedRef = useRef<boolean | null>(backendConnected);
   const lastAnalyzeTimeRef = useRef<number>(0);
   const lastLiveErrorTimeRef = useRef<number>(0);
+  const autoRunRequestIdRef = useRef<number>(0);
 
   useEffect(() => {
     pipelineStepsRef.current = pipelineSteps;
@@ -62,10 +65,11 @@ export const App: React.FC = () => {
     [pipelineSteps]
   );
 
-  // Modals
+  // Modals & Layout
   const [activeTheoryOp, setActiveTheoryOp] = useState<OperationMetadata | null>(null);
   const [isPresetModalOpen, setIsPresetModalOpen] = useState<boolean>(false);
   const [isAboutModalOpen, setIsAboutModalOpen] = useState<boolean>(false);
+  const [isHistogramExpanded, setIsHistogramExpanded] = useState<boolean>(false);
 
   // Map for fast operations lookup
   const operationsMap = useMemo(() => {
@@ -99,6 +103,18 @@ export const App: React.FC = () => {
         const health = await api.checkHealth();
         if (health.status === 'ok') {
           setBackendConnected(true);
+          // Auto-load default color test chart so optical stage & histogram are immediately alive
+          const sample = await loadSampleColorImage();
+          setOriginalImage(sample);
+          try {
+            const analyzed = await api.analyzeImage(sample);
+            setOriginalStats(analyzed.stats);
+            setImageStats(analyzed.stats);
+            setOriginalHistogram(analyzed.histogram);
+            setProcessedHistogram(analyzed.histogram);
+          } catch {
+            // Non-fatal if initial analysis fails
+          }
         }
       } catch (err) {
         console.warn('Backend connection failed:', err);
@@ -126,6 +142,7 @@ export const App: React.FC = () => {
 
     try {
       const analyzed = await api.analyzeImage(base64);
+      setOriginalStats(analyzed.stats);
       setImageStats(analyzed.stats);
       setOriginalHistogram(analyzed.histogram);
       setProcessedHistogram(analyzed.histogram);
@@ -286,43 +303,88 @@ export const App: React.FC = () => {
     }
   };
 
-  // Execute Pipeline
-  const handleExecutePipeline = async () => {
-    if (!originalImage || pipelineSteps.length === 0) return;
-
-    setIsProcessing(true);
-    setErrorMessage(null);
-    setSuccessMessage(null);
-
-    try {
-      const response = await api.executePipeline(originalImage, pipelineSteps, true, true);
-
-      if (response.success) {
-        setProcessedImage(response.final_image_base64);
-        setImageStats(response.final_stats);
-        if (response.final_histogram) {
-          setProcessedHistogram(response.final_histogram);
-        }
-
-        // Store stage results map
-        const resultsMap = new Map<string, StepExecutionResult>();
-        for (const stage of response.stages) {
-          resultsMap.set(stage.step_id, stage);
-        }
-        setStageResults(resultsMap);
-        setSuccessMessage(`Pipeline berhasil dieksekusi dalam ${response.total_execution_time_ms} ms!`);
-        setTimeout(() => setSuccessMessage(null), 3500);
-      } else {
-        setErrorMessage(response.error || 'Terjadi kesalahan saat memproses pipeline.');
+  // Execute Pipeline (supports both automatic realtime & manual trigger)
+  const executePipelineNow = useCallback(
+    async (
+      sourceImage: string,
+      stepsToRun: PipelineStep[],
+      showToast: boolean = false
+    ) => {
+      const reqId = ++autoRunRequestIdRef.current;
+      if (showToast) {
+        setIsProcessing(true);
       }
-    } catch (err: any) {
-      console.error('Pipeline execution error:', err);
-      const detail = err.response?.data?.detail || err.message || 'Gagal mengeksekusi pipeline.';
-      setErrorMessage(detail);
-    } finally {
-      setIsProcessing(false);
+      setErrorMessage(null);
+      if (showToast) {
+        setSuccessMessage(null);
+      }
+
+      try {
+        const response = await api.executePipeline(sourceImage, stepsToRun, true, true);
+        if (reqId !== autoRunRequestIdRef.current) return; // Ignore stale response
+
+        if (response.success) {
+          setProcessedImage(response.final_image_base64);
+          setImageStats(response.final_stats);
+          if (response.final_histogram) {
+            setProcessedHistogram(response.final_histogram);
+          }
+
+          const resultsMap = new Map<string, StepExecutionResult>();
+          for (const stage of response.stages) {
+            resultsMap.set(stage.step_id, stage);
+          }
+          setStageResults(resultsMap);
+          if (showToast) {
+            setSuccessMessage(`Pipeline berhasil dieksekusi dalam ${response.total_execution_time_ms} ms!`);
+            setTimeout(() => setSuccessMessage(null), 3500);
+          }
+        } else {
+          setErrorMessage(response.error || 'Terjadi kesalahan saat memproses pipeline.');
+        }
+      } catch (err: any) {
+        if (reqId !== autoRunRequestIdRef.current) return;
+        console.error('Pipeline execution error:', err);
+        const detail = err.response?.data?.detail || err.message || 'Gagal mengeksekusi pipeline.';
+        setErrorMessage(detail);
+      } finally {
+        if (showToast && reqId === autoRunRequestIdRef.current) {
+          setIsProcessing(false);
+        }
+      }
+    },
+    []
+  );
+
+  // Automatic Realtime Pipeline Execution on any step/parameter/image change
+  useEffect(() => {
+    if (isCameraActive) return;
+    if (!originalImage || backendConnected !== true) return;
+
+    const hasActive = pipelineSteps.some((s) => s.enabled);
+    if (!hasActive) {
+      autoRunRequestIdRef.current += 1;
+      setProcessedImage(null);
+      setStageResults(new Map());
+      if (originalStats) setImageStats(originalStats);
+      if (originalHistogram) setProcessedHistogram(originalHistogram);
+      return;
     }
-  };
+
+    const timer = window.setTimeout(() => {
+      void executePipelineNow(originalImage, pipelineSteps, false);
+    }, 120);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    originalImage,
+    pipelineSteps,
+    backendConnected,
+    isCameraActive,
+    originalStats,
+    originalHistogram,
+    executePipelineNow,
+  ]);
 
   // Load Preset Workflow
   const handleLoadPreset = (presetSteps: PipelineStep[], presetName: string) => {
@@ -336,7 +398,7 @@ export const App: React.FC = () => {
 
   // Download Image
   const handleDownloadImage = async (format: 'png' | 'jpg') => {
-    const target = processedImage || originalImage;
+    const target = selectedStageResult?.image_base64 || processedImage || originalImage;
     if (!target) return;
     try {
       await api.downloadImage(target, format, 'lpcd_hasil_pengolahan');
@@ -346,8 +408,8 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
-      {/* Header */}
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#101216] text-[#F3F5F8] flex flex-col">
+      {/* Top Workstation Bar */}
       <Header
         backendConnected={backendConnected}
         onOpenPresets={() => setIsPresetModalOpen(true)}
@@ -361,16 +423,16 @@ export const App: React.FC = () => {
         onOpenAbout={() => setIsAboutModalOpen(true)}
       />
 
-      {/* Toast Alert Notifications */}
+      {/* Alert Banners */}
       {errorMessage && (
-        <div className="bg-rose-50 border-b border-rose-200 px-4 py-2.5 flex items-center justify-between text-xs text-rose-800 animate-in fade-in duration-200">
-          <div className="flex items-center gap-2 max-w-4xl mx-auto w-full">
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-            <span><strong>Kesalahan:</strong> {errorMessage}</span>
+        <div className="bg-[#281319] border-b border-rose-500/40 px-4 py-2 flex items-center justify-between text-xs text-rose-200 shrink-0">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+            <span><strong className="font-semibold text-rose-100">Kesalahan:</strong> {errorMessage}</span>
           </div>
           <button
             onClick={() => setErrorMessage(null)}
-            className="text-rose-500 hover:text-rose-800 font-bold ml-4"
+            className="text-rose-300 hover:text-white font-mono ml-4 cursor-pointer"
           >
             ✕
           </button>
@@ -378,84 +440,87 @@ export const App: React.FC = () => {
       )}
 
       {successMessage && (
-        <div className="bg-emerald-50 border-b border-emerald-200 px-4 py-2.5 flex items-center justify-between text-xs text-emerald-800 animate-in fade-in duration-200">
-          <div className="flex items-center gap-2 max-w-4xl mx-auto w-full">
-            <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+        <div className="bg-[#10241D] border-b border-emerald-500/40 px-4 py-2 flex items-center justify-between text-xs text-emerald-200 shrink-0">
+          <div className="flex items-center gap-2">
+            <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>{successMessage}</span>
           </div>
           <button
             onClick={() => setSuccessMessage(null)}
-            className="text-emerald-500 hover:text-emerald-800 font-bold ml-4"
+            className="text-emerald-300 hover:text-white font-mono ml-4 cursor-pointer"
           >
             ✕
           </button>
         </div>
       )}
 
-      {/* Main Multi-Column Studio Workspace */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-4">
-        {/* Row 1: Left (Library + Pipeline) and Right (Image Workspace + Inspector) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          {/* Left Column (5 Cols): Operation Library and Pipeline Builder */}
-          <div className="lg:col-span-5 flex flex-col gap-4">
-            {/* Operation Library */}
-            <div className="h-[360px]">
-              <OperationLibrary
-                operations={operations}
-                onAddOperation={handleAddOperation}
-                onInspectOperation={(op) => setActiveTheoryOp(op)}
-              />
-            </div>
-
-            {/* Pipeline Builder */}
-            <div className="h-[380px]">
-              <PipelineBuilder
-                steps={pipelineSteps}
-                operationsMap={operationsMap}
-                selectedStepId={selectedStepId}
-                stageResultsMap={stageResults}
-                isProcessing={isProcessing}
-                onSelectStep={(id) => setSelectedStepId(id)}
-                onToggleStep={handleToggleStep}
-                onRemoveStep={handleRemoveStep}
-                onDuplicateStep={handleDuplicateStep}
-                onReorderSteps={(newSteps) => setPipelineSteps(newSteps)}
-                onClearPipeline={handleClearPipeline}
-                onExecutePipeline={handleExecutePipeline}
-              />
-            </div>
+      {/* Docked Split-Pane Scientific Workstation */}
+      <main className="flex-1 min-h-0 flex flex-col lg:flex-row">
+        {/* Left Rack: Operation Catalog + Pipeline */}
+        <aside className="w-full lg:w-[370px] xl:w-[400px] shrink-0 border-b lg:border-b-0 lg:border-r border-[#242832] bg-[#14171E] flex flex-col min-h-0">
+          <div className="h-[340px] lg:h-[52%] min-h-0 border-b border-[#242832]">
+            <OperationLibrary
+              operations={operations}
+              onAddOperation={handleAddOperation}
+              onInspectOperation={(op) => setActiveTheoryOp(op)}
+            />
           </div>
 
-          {/* Right Column (7 Cols): Image Workspace & Parameter Inspector */}
-          <div className="lg:col-span-7 flex flex-col gap-4">
-            {/* Image Workspace */}
-            <div className="h-[430px]">
-              <ImageWorkspace
-                originalImageBase64={originalImage}
-                processedImageBase64={processedImage}
-                selectedStageResult={selectedStageResult}
-                imageStats={imageStats}
-                isProcessing={isProcessing}
-                isCameraActive={isCameraActive}
-                hasEnabledSteps={hasEnabledSteps}
-                onImageSelected={handleImageSelected}
-                onCameraFrame={handleCameraFrame}
-                onCameraStateChange={handleCameraStateChange}
-                onCameraError={handleCameraError}
-                onDownloadFinal={handleDownloadImage}
-                onResetOriginal={() => {
-                  setOriginalImage(null);
-                  setProcessedImage(null);
-                  setStageResults(new Map());
-                  setImageStats(null);
-                  setOriginalHistogram(null);
-                  setProcessedHistogram(null);
-                }}
-              />
-            </div>
+          <div className="h-[340px] lg:h-[48%] min-h-0">
+            <PipelineBuilder
+              steps={pipelineSteps}
+              operationsMap={operationsMap}
+              selectedStepId={selectedStepId}
+              stageResultsMap={stageResults}
+              onSelectStep={(id) => setSelectedStepId(id)}
+              onToggleStep={handleToggleStep}
+              onRemoveStep={handleRemoveStep}
+              onDuplicateStep={handleDuplicateStep}
+              onReorderSteps={(newSteps) => setPipelineSteps(newSteps)}
+              onClearPipeline={handleClearPipeline}
+            />
+          </div>
+        </aside>
 
-            {/* Parameter Inspector & Academic Explanation */}
-            <div className="h-[310px]">
+        {/* Center/Right Primary Optical Stage + Lower Control/Telemetry Deck */}
+        <section className="flex-1 min-w-0 min-h-0 flex flex-col bg-[#0B0D10]">
+          {/* Dominant Optical Canvas */}
+          <div
+            className={`min-h-[260px] border-b border-[#242832] ${
+              isHistogramExpanded ? 'lg:h-[36%] shrink-0' : 'flex-1'
+            }`}
+          >
+            <ImageWorkspace
+              originalImageBase64={originalImage}
+              processedImageBase64={processedImage}
+              selectedStageResult={selectedStageResult}
+              imageStats={selectedStageResult?.stats || imageStats}
+              isProcessing={isProcessing}
+              isCameraActive={isCameraActive}
+              hasEnabledSteps={hasEnabledSteps}
+              onImageSelected={handleImageSelected}
+              onCameraFrame={handleCameraFrame}
+              onCameraStateChange={handleCameraStateChange}
+              onCameraError={handleCameraError}
+              onDownloadFinal={handleDownloadImage}
+              onResetOriginal={() => {
+                setOriginalImage(null);
+                setProcessedImage(null);
+                setStageResults(new Map());
+                setImageStats(null);
+                setOriginalHistogram(null);
+                setProcessedHistogram(null);
+              }}
+            />
+          </div>
+
+          {/* Lower Telemetry & Parameter Deck */}
+          <div
+            className={`grid grid-cols-1 lg:grid-cols-12 bg-[#14171E] min-h-0 ${
+              isHistogramExpanded ? 'flex-1' : 'lg:h-[300px] shrink-0'
+            }`}
+          >
+            <div className="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-[#242832] min-h-[240px] lg:min-h-0">
               <ParameterInspector
                 selectedStep={selectedStep}
                 operation={selectedOperation}
@@ -465,18 +530,19 @@ export const App: React.FC = () => {
                 }}
               />
             </div>
-          </div>
-        </div>
 
-        {/* Row 2: Full Width Histogram & Statistics Workspace */}
-        <div className="w-full">
-          <HistogramWorkspace
-            originalHistogram={originalHistogram}
-            processedHistogram={processedHistogram}
-            activeStats={imageStats}
-            selectedOperationName={selectedOperation?.name}
-          />
-        </div>
+            <div className="lg:col-span-7 min-h-[260px] lg:min-h-0">
+              <HistogramWorkspace
+                originalHistogram={originalHistogram}
+                processedHistogram={selectedStageResult?.histogram || processedHistogram}
+                activeStats={selectedStageResult?.stats || imageStats}
+                selectedOperationName={selectedOperation?.name}
+                isExpanded={isHistogramExpanded}
+                onToggleExpand={() => setIsHistogramExpanded((prev) => !prev)}
+              />
+            </div>
+          </div>
+        </section>
       </main>
 
       {/* Academic Theory Modal */}

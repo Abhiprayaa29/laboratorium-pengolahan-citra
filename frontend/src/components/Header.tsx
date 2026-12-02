@@ -1,10 +1,9 @@
 import React from 'react';
 import {
-  FlaskConical,
+  Aperture,
   BookOpen,
-  Sparkles,
+  Layers,
   Info,
-  Server,
 } from 'lucide-react';
 
 interface HeaderProps {
@@ -21,90 +20,75 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenAbout,
 }) => {
   return (
-    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        {/* Logo and Titles */}
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-700 to-blue-500 text-white flex items-center justify-center shadow-md shadow-blue-500/20">
-            <FlaskConical className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-lg text-slate-900 tracking-tight">LPCD</span>
-              <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-blue-100 text-blue-800 border border-blue-200">
-                v1.0.0
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 hidden sm:block">
-              Laboratorium Pengolahan Citra Digital — Platform Kolaboratif Akademik
-            </p>
-          </div>
+    <header className="h-12 shrink-0 bg-[#12151B] border-b border-[#242832] px-4 flex items-center justify-between gap-4 select-none">
+      {/* Brand Identity */}
+      <div className="flex items-center gap-2.5 min-w-0">
+        <div className="w-7 h-7 rounded bg-[#F5B014] text-[#0B0D10] flex items-center justify-center shrink-0">
+          <Aperture className="w-4 h-4 stroke-[2.4]" />
         </div>
+        <div className="flex items-baseline gap-2.5 min-w-0">
+          <span className="font-bold text-sm text-[#F3F5F8] tracking-tight">
+            LPCD
+          </span>
+          <span className="text-xs text-[#8C95A4] hidden sm:inline truncate">
+            Laboratorium Pengolahan Citra Digital
+          </span>
+        </div>
+      </div>
 
-        {/* Status and Action Buttons */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          {/* Backend Health Pill */}
-          <div
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
+      {/* Telemetry & Utility Actions */}
+      <div className="flex items-center gap-1.5">
+        <div
+          className="flex items-center gap-2 px-2.5 py-1 text-xs font-mono text-[#C7CDD8]"
+          title={
+            backendConnected === true
+              ? 'Terhubung ke Python FastAPI + OpenCV'
+              : 'Backend Python tidak terhubung'
+          }
+        >
+          <span
+            className={`w-2 h-2 rounded-full ${
               backendConnected === true
-                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                ? 'bg-emerald-400'
                 : backendConnected === false
-                ? 'bg-rose-50 text-rose-700 border-rose-200'
-                : 'bg-slate-50 text-slate-600 border-slate-200'
+                ? 'bg-rose-500'
+                : 'bg-[#8C95A4]'
             }`}
-            title={
-              backendConnected === true
-                ? 'Terhubung dengan Python FastAPI Backend (OpenCV)'
-                : 'Tidak dapat terhubung ke Backend (Periksa server FastAPI)'
-            }
-          >
-            <span
-              className={`w-2 h-2 rounded-full ${
-                backendConnected === true
-                  ? 'bg-emerald-500 animate-pulse'
-                  : backendConnected === false
-                  ? 'bg-rose-500'
-                  : 'bg-slate-400'
-              }`}
-            />
-            <Server className="w-3.5 h-3.5 inline" />
-            <span className="hidden md:inline">
-              {backendConnected === true
-                ? 'Backend Python Terhubung'
-                : backendConnected === false
-                ? 'Backend Terputus'
-                : 'Memeriksa Backend...'}
-            </span>
-          </div>
-
-          {/* Preset Workflows Button */}
-          <button
-            onClick={onOpenPresets}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition-colors"
-            title="Muat alur kerja rekomendasi praktikum"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Preset Workflow</span>
-          </button>
-
-          {/* Theory / Documentation Button */}
-          <button
-            onClick={onOpenTheory}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 transition-colors"
-          >
-            <BookOpen className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Teori & Rumus</span>
-          </button>
-
-          {/* About / Info Button */}
-          <button
-            onClick={onOpenAbout}
-            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors"
-            title="Informasi Kelompok dan Arsitektur"
-          >
-            <Info className="w-4 h-4" />
-          </button>
+          />
+          <span className="hidden md:inline">
+            {backendConnected === true
+              ? 'OpenCV Ready'
+              : backendConnected === false
+              ? 'Offline'
+              : 'Connecting...'}
+          </span>
         </div>
+
+        <div className="h-4 w-px bg-[#242832] mx-1 hidden sm:block" />
+
+        <button
+          onClick={onOpenPresets}
+          className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded text-[#E2E6EE] hover:bg-[#1E232D] transition-colors cursor-pointer"
+        >
+          <Layers className="w-3.5 h-3.5 text-[#F5B014]" />
+          <span>Preset</span>
+        </button>
+
+        <button
+          onClick={onOpenTheory}
+          className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded text-[#C7CDD8] hover:text-[#F3F5F8] hover:bg-[#1E232D] transition-colors cursor-pointer"
+        >
+          <BookOpen className="w-3.5 h-3.5 text-[#F5B014]" />
+          <span className="hidden sm:inline">Teori & Rumus</span>
+        </button>
+
+        <button
+          onClick={onOpenAbout}
+          className="p-1.5 rounded text-[#8C95A4] hover:text-[#F3F5F8] hover:bg-[#1E232D] transition-colors cursor-pointer"
+          title="Tentang LPCD"
+        >
+          <Info className="w-4 h-4" />
+        </button>
       </div>
     </header>
   );

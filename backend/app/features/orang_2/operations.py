@@ -188,7 +188,7 @@ class EmbossOperation(BaseImageOperation):
         kernel = self._build_kernel(direction)
 
         if len(image.shape) == 3:
-            gray = cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
+            gray = cv2.cvtColor(image[:, :, :3], cv2.COLOR_RGB2GRAY)
         else:
             gray = image
 
@@ -240,7 +240,7 @@ class SketchOperation(BaseImageOperation):
         radius = max(3, radius)
 
         if len(image.shape) == 3:
-            gray = cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
+            gray = cv2.cvtColor(image[:, :, :3], cv2.COLOR_RGB2GRAY)
         else:
             gray = image
 

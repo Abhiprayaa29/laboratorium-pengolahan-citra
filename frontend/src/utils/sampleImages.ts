@@ -69,3 +69,22 @@ export function generateSampleColorImage(): string {
 
   return canvas.toDataURL('image/png');
 }
+
+export async function loadSampleColorImage(): Promise<string> {
+  try {
+    const res = await fetch('/sample-color.jpg');
+    if (!res.ok) throw new Error('Failed to load sample-color.jpg');
+    const blob = await res.blob();
+    return await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') resolve(reader.result);
+        else reject(new Error('Invalid FileReader result'));
+      };
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return generateSampleColorImage();
+  }
+}

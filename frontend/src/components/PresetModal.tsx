@@ -123,48 +123,48 @@ export const PresetModal: React.FC<PresetModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 z-50 bg-[#0B0D10]/75 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="bg-[#181B22] rounded-lg max-w-xl w-full max-h-[85vh] flex flex-col border border-[#282D37] overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+        <div className="px-5 py-3.5 border-b border-[#282D37] flex items-center justify-between bg-[#14171D]">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shadow-xs">
+            <div className="w-8 h-8 rounded-md bg-[#E5A00D] text-[#0B0D10] flex items-center justify-center">
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900">Preset Alur Kerja Praktikum</h2>
-              <p className="text-xs text-slate-500">
-                Pilih kombinasi pipeline yang telah dirancang untuk pembuktian konsep akademik.
+              <h2 className="text-sm font-semibold text-[#F2F4F7]">Preset Alur Kerja Praktikum</h2>
+              <p className="text-[11px] text-[#8891A0]">
+                Pilih kombinasi pipeline untuk pembuktian konsep pengolahan citra.
               </p>
             </div>
           </div>
 
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition-colors"
+            className="p-1.5 rounded text-[#8891A0] hover:text-[#F2F4F7] hover:bg-[#222732] transition-colors cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Preset List */}
-        <div className="p-6 overflow-y-auto space-y-4">
+        <div className="p-5 overflow-y-auto space-y-3">
           {PRESETS.map((preset) => (
             <div
               key={preset.id}
-              className="p-4 rounded-xl border border-slate-200 hover:border-blue-300 hover:shadow-xs transition-all bg-white"
+              className="p-3.5 rounded-md border border-[#282D37] hover:border-[#373E4C] transition-colors bg-[#13161B]"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-xs text-slate-900">{preset.name}</span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-medium">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-semibold text-xs text-[#F2F4F7]">{preset.name}</span>
+                    <span className="text-[10px] px-2 py-0.5 rounded bg-[#222732] text-[#C5CBD6] border border-[#282D37]">
                       {preset.category}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-600">{preset.description}</p>
-                  <p className="text-[11px] text-blue-600 font-medium">
-                    🎯 {preset.academicObjective}
+                  <p className="text-xs text-[#8891A0]">{preset.description}</p>
+                  <p className="text-[11px] text-[#E5A00D] font-medium">
+                    {preset.academicObjective}
                   </p>
                 </div>
 
@@ -179,7 +179,7 @@ export const PresetModal: React.FC<PresetModalProps> = ({
                     onLoadPreset(mappedSteps, preset.name);
                     onClose();
                   }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shrink-0 shadow-xs transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#E5A00D] hover:bg-[#F5B21B] text-[#0B0D10] text-xs font-semibold shrink-0 transition-colors cursor-pointer"
                 >
                   <Play className="w-3 h-3 fill-current" />
                   <span>Terapkan</span>
@@ -187,15 +187,15 @@ export const PresetModal: React.FC<PresetModalProps> = ({
               </div>
 
               {/* Step Badges */}
-              <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
-                <span className="text-[10px] text-slate-400">Rangkaian:</span>
+              <div className="mt-3 pt-2.5 border-t border-[#282D37] flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] text-[#8891A0]">Rangkaian:</span>
                 {preset.steps.map((st, idx) => (
                   <React.Fragment key={idx}>
-                    <span className="text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono">
+                    <span className="text-[10px] px-2 py-0.5 rounded bg-[#181B22] border border-[#282D37] text-[#C5CBD6] font-mono">
                       {st.label}
                     </span>
                     {idx < preset.steps.length - 1 && (
-                      <ArrowRight className="w-3 h-3 text-slate-300" />
+                      <ArrowRight className="w-3 h-3 text-[#454D5E]" />
                     )}
                   </React.Fragment>
                 ))}
@@ -205,10 +205,10 @@ export const PresetModal: React.FC<PresetModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-end">
+        <div className="px-5 py-3 border-t border-[#282D37] bg-[#14171D] flex items-center justify-end">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-slate-600 hover:text-slate-800 text-xs font-medium"
+            className="px-3.5 py-1.5 text-[#8891A0] hover:text-[#F2F4F7] text-xs font-medium cursor-pointer"
           >
             Tutup
           </button>

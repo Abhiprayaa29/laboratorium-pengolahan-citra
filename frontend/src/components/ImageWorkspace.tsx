@@ -4,7 +4,6 @@ import {
   Upload,
   ZoomIn,
   ZoomOut,
-  Maximize2,
   Download,
   RotateCcw,
   Sparkles,
@@ -17,7 +16,7 @@ import {
 } from 'lucide-react';
 import {
   generateSampleBinaryImage,
-  generateSampleColorImage,
+  loadSampleColorImage,
 } from '../utils/sampleImages';
 
 interface ImageWorkspaceProps {
@@ -53,11 +52,18 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
 }) => {
   const [viewMode, setViewMode] = useState<'split' | 'sideBySide' | 'processedOnly'>('split');
   const [splitPos, setSplitPos] = useState<number>(50); // percentage 0-100
+  const [zoomMode, setZoomMode] = useState<'fit' | 'manual'>('fit');
   const [zoomLevel, setZoomLevel] = useState<number>(1);
+  const [panOffset, setPanOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isPanning, setIsPanning] = useState<boolean>(false);
+  const [stageSize, setStageSize] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
+  const [naturalSize, setNaturalSize] = useState<{ width: number; height: number }>({ width: 400, height: 300 });
   const [isDraggingSlider, setIsDraggingSlider] = useState<boolean>(false);
   const [isStartingCamera, setIsStartingCamera] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const splitBoxRef = useRef<HTMLDivElement>(null);
+  const panStartRef = useRef<{ x: number; y: number; origX: number; origY: number }>({ x: 0, y: 0, origX: 0, origY: 0 });
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -67,6 +73,44 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
   const isTickRunningRef = useRef<boolean>(false);
   const hasEnabledStepsRef = useRef<boolean>(hasEnabledSteps);
   const onCameraFrameRef = useRef(onCameraFrame);
+
+  useEffect(() => {
+    if (imageStats?.width && imageStats?.height) {
+      setNaturalSize({ width: imageStats.width, height: imageStats.height });
+    }
+  }, [imageStats?.width, imageStats?.height]);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const updateSize = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setStageSize({ width: rect.width, height: rect.height });
+      }
+    };
+    updateSize();
+    const observer = new ResizeObserver(updateSize);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [originalImageBase64, isCameraActive]);
+
+  // Compute Auto-Fit scale & exact rendered dimensions
+  const fitScale = React.useMemo(() => {
+    if (stageSize.width <= 0 || stageSize.height <= 0 || naturalSize.width <= 0 || naturalSize.height <= 0) {
+      return 1;
+    }
+    const padX = 24;
+    const padY = 24;
+    return Math.min(
+      (stageSize.width - padX) / naturalSize.width,
+      (stageSize.height - padY) / naturalSize.height
+    );
+  }, [stageSize, naturalSize]);
+
+  const effectiveScale = zoomMode === 'fit' ? fitScale : zoomLevel;
+  const renderedWidth = Math.max(120, Math.round(naturalSize.width * effectiveScale));
+  const renderedHeight = Math.max(90, Math.round(naturalSize.height * effectiveScale));
 
   useEffect(() => {
     onCameraFrameRef.current = onCameraFrame;
@@ -282,10 +326,11 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
 
   // Slider dragging logic for Before/After split
   const handleMouseMove = (e: MouseEvent) => {
-    if (!isDraggingSlider || !containerRef.current) return;
-    const rect = containerRef.current.getBoundingClientRect();
+    const targetEl = splitBoxRef.current || containerRef.current;
+    if (!isDraggingSlider || !targetEl) return;
+    const rect = targetEl.getBoundingClientRect();
     const offsetX = e.clientX - rect.left;
-    const percent = Math.max(5, Math.min(95, (offsetX / rect.width) * 100));
+    const percent = Math.max(2, Math.min(98, (offsetX / rect.width) * 100));
     setSplitPos(percent);
   };
 
@@ -304,33 +349,71 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
     };
   }, [isDraggingSlider]);
 
+  // Pan dragging logic when zoomed
+  useEffect(() => {
+    if (!isPanning) return;
+    const onMove = (e: MouseEvent) => {
+      setPanOffset({
+        x: panStartRef.current.origX + (e.clientX - panStartRef.current.x),
+        y: panStartRef.current.origY + (e.clientY - panStartRef.current.y),
+      });
+    };
+    const onUp = () => setIsPanning(false);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [isPanning]);
+
+  const handleWheelZoom = (e: React.WheelEvent) => {
+    if (!originalImageBase64 && !isCameraActive) return;
+    const delta = e.deltaY < 0 ? 0.15 : -0.15;
+    const base = zoomMode === 'fit' ? fitScale : zoomLevel;
+    const next = Math.max(0.25, Math.min(4.0, Number((base + delta).toFixed(2))));
+    setZoomMode('manual');
+    setZoomLevel(next);
+  };
+
   return (
-    <div className="bg-white rounded-xl border border-slate-200 shadow-xs flex flex-col h-full overflow-hidden">
+    <div className="bg-[#0B0D10] flex flex-col h-full overflow-hidden">
       {/* Hidden video & canvas elements for realtime webcam capture */}
       <video ref={videoRef} className="hidden" playsInline muted autoPlay />
       <canvas ref={canvasRef} className="hidden" />
+      <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleFileChange}
+        accept="image/png, image/jpeg, image/webp"
+        className="hidden"
+      />
 
-      {/* Top Workspace Toolbar */}
-      <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50/50 flex flex-wrap items-center justify-between gap-2 text-xs">
+      {/* Unified Optical Stage Toolbar */}
+      <div className="px-4 py-2 border-b border-[#242832] bg-[#14171E] flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
         {/* Left: View Mode Toggles */}
-        <div className="flex items-center gap-1 bg-white p-0.5 rounded-lg border border-slate-200 shadow-2xs">
+        <div className="flex items-center gap-0.5 bg-[#0E1015] p-0.5 rounded border border-[#242832]">
           <button
             onClick={() => setViewMode('split')}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-md font-medium transition-colors ${
-              viewMode === 'split' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${
+              viewMode === 'split'
+                ? 'bg-[#F5B014] text-[#0B0D10] font-semibold'
+                : 'text-[#8C95A4] hover:text-[#F3F5F8]'
             }`}
             title="Garis geser Before / After interaktif"
           >
             <SplitSquareVertical className="w-3.5 h-3.5" />
-            <span>Slider Perbandingan</span>
+            <span>Slider</span>
           </button>
 
           <button
             onClick={() => setViewMode('sideBySide')}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-md font-medium transition-colors ${
-              viewMode === 'sideBySide' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${
+              viewMode === 'sideBySide'
+                ? 'bg-[#F5B014] text-[#0B0D10] font-semibold'
+                : 'text-[#8C95A4] hover:text-[#F3F5F8]'
             }`}
-            title="Tampilkan citra asli dan hasil secara berdampingan"
+            title="Tampilkan citra asli dan hasil berdampingan"
           >
             <Columns className="w-3.5 h-3.5" />
             <span>Berdampingan</span>
@@ -338,37 +421,73 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
 
           <button
             onClick={() => setViewMode('processedOnly')}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-md font-medium transition-colors ${
-              viewMode === 'processedOnly' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${
+              viewMode === 'processedOnly'
+                ? 'bg-[#F5B014] text-[#0B0D10] font-semibold'
+                : 'text-[#8C95A4] hover:text-[#F3F5F8]'
             }`}
-            title="Lihat hanya citra hasil pemrosesan"
+            title="Lihat hanya citra hasil"
           >
             <ImageIcon className="w-3.5 h-3.5" />
-            <span>Citra Hasil</span>
+            <span>Hasil</span>
           </button>
         </div>
 
-        {/* Right: Camera, Zoom & Image Controls */}
+        {/* Right: Source, Camera, Zoom & Export */}
         <div className="flex items-center gap-1.5 flex-wrap">
+          {/* Quick Source Switchers */}
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium text-[#E2E6EE] hover:bg-[#1E232D] border border-[#282D37] transition-colors cursor-pointer"
+            title="Unggah gambar dari komputer"
+          >
+            <Upload className="w-3.5 h-3.5 text-[#F5B014]" />
+            <span>Unggah</span>
+          </button>
+
+          <button
+            onClick={() => {
+              if (isCameraActive) stopCamera();
+              onImageSelected(generateSampleBinaryImage());
+            }}
+            className="hidden sm:flex items-center gap-1 px-2 py-1 rounded text-xs font-medium text-[#C7CDD8] hover:text-[#F3F5F8] hover:bg-[#1E232D] transition-colors cursor-pointer"
+            title="Muat citra biner morfologi"
+          >
+            <span>Biner</span>
+          </button>
+
+          <button
+            onClick={() => {
+              if (isCameraActive) stopCamera();
+              void loadSampleColorImage().then(onImageSelected);
+            }}
+            className="hidden sm:flex items-center gap-1 px-2 py-1 rounded text-xs font-medium text-[#C7CDD8] hover:text-[#F3F5F8] hover:bg-[#1E232D] transition-colors cursor-pointer"
+            title="Muat citra uji warna & pola standar"
+          >
+            <span>RGB</span>
+          </button>
+
+          <div className="h-4 w-px bg-[#242832] mx-0.5 hidden sm:block" />
+
           {/* Realtime Camera Controls */}
           {isCameraActive ? (
             <div className="flex items-center gap-1">
-              <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">
-                <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+              <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-[#281319] text-rose-300 border border-rose-500/30 text-[11px] font-mono font-semibold">
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse" />
                 LIVE
               </span>
               <button
                 onClick={handleCaptureSnapshot}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-lg font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 shadow-2xs transition-colors"
-                title="Tangkap frame kamera saat ini menjadi foto statis"
+                className="flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold text-[#0B0D10] bg-[#F5B014] hover:bg-[#FFC133] transition-colors cursor-pointer"
+                title="Tangkap frame menjadi foto statis"
               >
                 <Aperture className="w-3.5 h-3.5" />
                 <span>Ambil Foto</span>
               </button>
               <button
                 onClick={stopCamera}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-lg font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 shadow-2xs transition-colors"
-                title="Hentikan streaming kamera"
+                className="flex items-center gap-1 px-2 py-1 rounded text-xs font-medium text-rose-300 bg-[#281319] hover:bg-rose-950 border border-rose-500/30 transition-colors cursor-pointer"
+                title="Hentikan kamera"
               >
                 <VideoOff className="w-3.5 h-3.5" />
                 <span>Stop</span>
@@ -378,59 +497,87 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
             <button
               onClick={() => void startCamera()}
               disabled={isStartingCamera}
-              className="flex items-center gap-1 px-2.5 py-1 rounded-lg font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 shadow-2xs transition-colors disabled:opacity-50"
-              title="Gunakan kamera webcam secara realtime"
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium text-[#E2E6EE] hover:bg-[#1E232D] border border-[#282D37] transition-colors disabled:opacity-50 cursor-pointer"
+              title="Aktifkan kamera webcam realtime"
             >
-              <Camera className="w-3.5 h-3.5 text-blue-600" />
-              <span>{isStartingCamera ? 'Membuka...' : 'Live Kamera'}</span>
+              <Camera className="w-3.5 h-3.5 text-[#F5B014]" />
+              <span>{isStartingCamera ? 'Membuka...' : 'Kamera'}</span>
             </button>
           )}
 
-          {/* Zoom Controls */}
-          <div className="flex items-center gap-0.5 bg-white px-1 py-0.5 rounded-lg border border-slate-200 text-slate-600">
+          {/* Zoom & Auto-Fit Controls */}
+          <div className="flex items-center gap-0.5 bg-[#0E1015] p-0.5 rounded border border-[#242832] text-[#8C95A4]">
             <button
-              onClick={() => setZoomLevel((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
-              className="p-1 hover:text-slate-900 rounded"
+              onClick={() => {
+                setZoomMode('fit');
+                setPanOffset({ x: 0, y: 0 });
+              }}
+              className={`px-2 py-0.5 rounded text-[11px] font-mono transition-colors cursor-pointer ${
+                zoomMode === 'fit'
+                  ? 'bg-[#F5B014] text-[#0B0D10] font-semibold'
+                  : 'hover:text-[#F3F5F8]'
+              }`}
+              title="Auto Fit ke Viewport"
+            >
+              Fit
+            </button>
+            <button
+              onClick={() => {
+                setZoomMode('manual');
+                setZoomLevel(1);
+                setPanOffset({ x: 0, y: 0 });
+              }}
+              className={`px-2 py-0.5 rounded text-[11px] font-mono transition-colors cursor-pointer ${
+                zoomMode === 'manual' && zoomLevel === 1
+                  ? 'bg-[#F5B014] text-[#0B0D10] font-semibold'
+                  : 'hover:text-[#F3F5F8]'
+              }`}
+              title="Zoom 100% (1:1 Piksel Asli)"
+            >
+              100%
+            </button>
+            <button
+              onClick={() => {
+                setZoomMode('manual');
+                setZoomLevel((z) => Math.max(0.25, Number(((zoomMode === 'fit' ? fitScale : z) - 0.25).toFixed(2))));
+              }}
+              className="p-1 hover:text-[#F3F5F8] rounded cursor-pointer border-l border-[#242832] ml-0.5"
               title="Zoom Out"
             >
               <ZoomOut className="w-3.5 h-3.5" />
             </button>
-            <span className="text-[11px] font-mono px-1 min-w-[40px] text-center">
-              {Math.round(zoomLevel * 100)}%
+            <span className="text-[11px] font-mono px-1 min-w-[42px] text-center text-[#E2E6EE]">
+              {Math.round(effectiveScale * 100)}%
             </span>
             <button
-              onClick={() => setZoomLevel((z) => Math.min(3.0, Number((z + 0.25).toFixed(2))))}
-              className="p-1 hover:text-slate-900 rounded"
+              onClick={() => {
+                setZoomMode('manual');
+                setZoomLevel((z) => Math.min(4.0, Number(((zoomMode === 'fit' ? fitScale : z) + 0.25).toFixed(2))));
+              }}
+              className="p-1 hover:text-[#F3F5F8] rounded cursor-pointer"
               title="Zoom In"
             >
               <ZoomIn className="w-3.5 h-3.5" />
             </button>
-            <button
-              onClick={() => setZoomLevel(1)}
-              className="p-1 hover:text-slate-900 rounded border-l border-slate-200 ml-0.5"
-              title="Fit to Normal"
-            >
-              <Maximize2 className="w-3 h-3" />
-            </button>
           </div>
 
-          {/* Export Dropdown / Button */}
+          {/* Export */}
           {activeProcessed && (
             <div className="flex items-center gap-1">
               <button
                 onClick={() => onDownloadFinal('png')}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-lg font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 shadow-2xs transition-colors"
-                title="Unduh Citra Hasil Resolusi Penuh PNG"
+                className="flex items-center gap-1 px-2 py-1 rounded text-xs font-mono font-medium text-[#E2E6EE] hover:bg-[#1E232D] border border-[#282D37] transition-colors cursor-pointer"
+                title="Unduh PNG"
               >
-                <Download className="w-3.5 h-3.5 text-blue-600" />
+                <Download className="w-3 h-3 text-[#F5B014]" />
                 <span>PNG</span>
               </button>
               <button
                 onClick={() => onDownloadFinal('jpg')}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-lg font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 shadow-2xs transition-colors"
-                title="Unduh Citra Hasil Resolusi Penuh JPG"
+                className="flex items-center gap-1 px-2 py-1 rounded text-xs font-mono font-medium text-[#E2E6EE] hover:bg-[#1E232D] border border-[#282D37] transition-colors cursor-pointer"
+                title="Unduh JPG"
               >
-                <Download className="w-3.5 h-3.5 text-blue-600" />
+                <Download className="w-3 h-3 text-[#F5B014]" />
                 <span>JPG</span>
               </button>
             </div>
@@ -443,46 +590,36 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
                 if (isCameraActive) stopCamera();
                 onResetOriginal();
               }}
-              className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-              title="Ganti gambar"
+              className="p-1 text-[#8C95A4] hover:text-rose-400 hover:bg-rose-500/10 rounded transition-colors cursor-pointer"
+              title="Kosongkan stage"
             >
-              <RotateCcw className="w-4 h-4" />
+              <RotateCcw className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
       </div>
 
-      {/* Main Display Area */}
+      {/* Main Optical Stage */}
       <div
         onDragOver={(e) => e.preventDefault()}
         onDrop={handleDrop}
-        className="flex-1 min-h-[340px] bg-slate-900/5 relative flex items-center justify-center p-4 overflow-hidden select-none"
+        className="flex-1 min-h-0 optical-stage-grid relative flex items-center justify-center p-4 overflow-hidden select-none"
       >
         {!originalImageBase64 && !isCameraActive ? (
-          /* Empty Upload Dropzone */
-          <div className="max-w-md w-full border-2 border-dashed border-slate-300 hover:border-blue-400 rounded-2xl p-5 bg-white/90 backdrop-blur-xs text-center transition-all shadow-xs">
-            <div className="w-11 h-11 mx-auto rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-2.5 shadow-inner">
-              <Upload className="w-5 h-5" />
-            </div>
-            <h3 className="font-semibold text-sm text-slate-900 mb-0.5">
-              Unggah Citra atau Gunakan Kamera
+          /* Full-Stage Optical Dropzone */
+          <div className="max-w-lg w-full border border-dashed border-[#343A46] hover:border-[#F5B014]/70 rounded-md p-6 bg-[#14171E]/90 text-center transition-colors">
+            <Upload className="w-7 h-7 mx-auto text-[#F5B014] mb-3" />
+            <h3 className="font-semibold text-sm text-[#F3F5F8] mb-1">
+              Muat Citra Uji atau Aktifkan Kamera
             </h3>
-            <p className="text-xs text-slate-500 mb-3 max-w-xs mx-auto">
-              Seret dan lepaskan file citra di sini, pilih file (PNG, JPG, JPEG, WEBP), atau aktifkan kamera secara realtime.
+            <p className="text-xs text-[#8C95A4] mb-4 max-w-sm mx-auto leading-relaxed">
+              Seret file PNG, JPG, atau WEBP ke panggung optik ini, atau pilih salah satu sampel praktikum.
             </p>
-
-            <input
-              type="file"
-              ref={fileInputRef}
-              onChange={handleFileChange}
-              accept="image/png, image/jpeg, image/webp"
-              className="hidden"
-            />
 
             <div className="flex flex-wrap items-center justify-center gap-2">
               <button
                 onClick={() => fileInputRef.current?.click()}
-                className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition-all active:scale-98"
+                className="px-4 py-2 rounded bg-[#F5B014] hover:bg-[#FFC133] text-[#0B0D10] text-xs font-semibold transition-colors cursor-pointer"
               >
                 Pilih Citra dari Komputer
               </button>
@@ -490,70 +627,88 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
               <button
                 onClick={() => void startCamera()}
                 disabled={isStartingCamera}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-all active:scale-98 disabled:opacity-60"
+                className="flex items-center gap-1.5 px-4 py-2 rounded bg-[#1E232D] hover:bg-[#262C38] text-[#F3F5F8] border border-[#343A46] text-xs font-semibold transition-colors disabled:opacity-60 cursor-pointer"
               >
-                <Camera className="w-3.5 h-3.5" />
+                <Camera className="w-3.5 h-3.5 text-[#F5B014]" />
                 <span>{isStartingCamera ? 'Menghubungkan...' : 'Live Kamera'}</span>
               </button>
             </div>
 
-            {/* Quick Sample Buttons */}
-            <div className="mt-4 pt-3.5 border-t border-slate-200">
-              <span className="text-[11px] text-slate-400 block mb-2">
-                Atau gunakan citra contoh praktikum:
-              </span>
-              <div className="flex items-center justify-center gap-2">
-                <button
-                  onClick={() => onImageSelected(generateSampleBinaryImage())}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-medium transition-colors shadow-2xs"
-                >
-                  <Sparkles className="w-3 h-3 text-amber-500" />
-                  <span>Citra Biner Morfologi (LPCD)</span>
-                </button>
-                <button
-                  onClick={() => onImageSelected(generateSampleColorImage())}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-medium transition-colors shadow-2xs"
-                >
-                  <Sparkles className="w-3 h-3 text-blue-500" />
-                  <span>Citra Warna RGB</span>
-                </button>
-              </div>
+            <div className="mt-4 pt-3.5 border-t border-[#242832] flex items-center justify-center gap-2 flex-wrap">
+              <button
+                onClick={() => onImageSelected(generateSampleBinaryImage())}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#101216] hover:bg-[#1E232D] border border-[#242832] text-[#C7CDD8] text-xs font-medium transition-colors cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[#F5B014]" />
+                <span>Sampel Biner Morfologi</span>
+              </button>
+              <button
+                onClick={() => void loadSampleColorImage().then(onImageSelected)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#101216] hover:bg-[#1E232D] border border-[#242832] text-[#C7CDD8] text-xs font-medium transition-colors cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[#F5B014]" />
+                <span>Sampel Warna RGB</span>
+              </button>
             </div>
           </div>
         ) : (
           /* Active Image Viewers */
           <div
             ref={containerRef}
-            className="relative w-full h-full flex items-center justify-center overflow-hidden"
+            onWheel={handleWheelZoom}
+            onMouseDown={(e) => {
+              if (zoomMode === 'manual' && e.button === 0) {
+                setIsPanning(true);
+                panStartRef.current = {
+                  x: e.clientX,
+                  y: e.clientY,
+                  origX: panOffset.x,
+                  origY: panOffset.y,
+                };
+              }
+            }}
+            className={`relative w-full h-full flex items-center justify-center overflow-hidden ${
+              zoomMode === 'manual'
+                ? isPanning
+                  ? 'cursor-grabbing'
+                  : 'cursor-grab'
+                : ''
+            }`}
           >
             {/* View Mode: Split Comparison Slider */}
             {viewMode === 'split' && (
               <div
-                className="relative max-w-full max-h-full overflow-hidden shadow-md rounded-lg border border-slate-200 bg-white"
+                ref={splitBoxRef}
+                className="relative shrink-0 overflow-hidden border border-[#2C313C] bg-[#0B0D10]"
                 style={{
-                  transform: `scale(${zoomLevel})`,
-                  transition: isDraggingSlider ? 'none' : 'transform 0.15s ease',
+                  width: `${renderedWidth}px`,
+                  height: `${renderedHeight}px`,
+                  transform: zoomMode === 'manual' ? `translate(${panOffset.x}px, ${panOffset.y}px)` : undefined,
                 }}
               >
-                {/* Processed Image (Background Full - defines exact box size) */}
                 {isCameraActive && !activeProcessed ? (
                   <video
                     ref={attachVideoStream}
                     autoPlay
                     playsInline
                     muted
-                    className="max-h-[310px] max-w-full w-auto h-auto object-contain block pointer-events-none"
+                    className="w-full h-full object-contain block pointer-events-none"
                     style={{ transform: 'scaleX(-1)' }}
                   />
                 ) : (
                   <img
                     src={activeProcessed || originalImageBase64 || ''}
                     alt="Processed Stage"
-                    className="max-h-[310px] max-w-full w-auto h-auto object-contain block pointer-events-none"
+                    onLoad={(e) => {
+                      const img = e.currentTarget;
+                      if (img.naturalWidth > 0 && img.naturalHeight > 0 && !imageStats) {
+                        setNaturalSize({ width: img.naturalWidth, height: img.naturalHeight });
+                      }
+                    }}
+                    className="w-full h-full object-contain block pointer-events-none"
                   />
                 )}
 
-                {/* Original Image / Native 60fps Video (Clipped Left Side at exact same box size) */}
                 <div
                   className="absolute inset-0 pointer-events-none"
                   style={{ clipPath: `inset(0 ${100 - splitPos}% 0 0)` }}
@@ -574,25 +729,26 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
                       className="w-full h-full object-contain block pointer-events-none"
                     />
                   )}
-                  <div className="absolute top-2 left-2 bg-slate-900/80 text-white text-[10px] font-semibold px-2 py-0.5 rounded shadow">
-                    SEBELUM (ASLI)
+                  <div className="absolute top-2.5 left-2.5 bg-[#0B0D10]/85 border border-[#2C313C] text-[#F3F5F8] text-[11px] font-mono px-2 py-0.5 rounded">
+                    ASLI
                   </div>
                 </div>
 
-                <div className="absolute top-2 right-2 bg-blue-700/85 text-white text-[10px] font-semibold px-2 py-0.5 rounded shadow">
-                  SESUDAH ({selectedStageResult ? selectedStageResult.operation_name : 'HASIL'})
+                <div className="absolute top-2.5 right-2.5 bg-[#F5B014] text-[#0B0D10] text-[11px] font-mono font-semibold px-2 py-0.5 rounded">
+                  {selectedStageResult ? selectedStageResult.operation_name : 'HASIL'}
                 </div>
 
                 {/* Split Handle Divider Line */}
                 <div
-                  className="absolute top-0 bottom-0 w-0.5 bg-white cursor-ew-resize flex items-center justify-center shadow-lg"
+                  className="absolute top-0 bottom-0 w-0.5 bg-[#F5B014] cursor-ew-resize flex items-center justify-center"
                   style={{ left: `${splitPos}%` }}
                   onMouseDown={(e) => {
                     e.preventDefault();
+                    e.stopPropagation();
                     setIsDraggingSlider(true);
                   }}
                 >
-                  <div className="w-6 h-6 rounded-full bg-white shadow-md border border-slate-300 flex items-center justify-center text-slate-600 text-[10px] font-bold">
+                  <div className="w-6 h-6 rounded bg-[#F5B014] border border-[#0B0D10] flex items-center justify-center text-[#0B0D10] text-xs font-bold">
                     ↔
                   </div>
                 </div>
@@ -601,58 +757,66 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
 
             {/* View Mode: Side by Side */}
             {viewMode === 'sideBySide' && (
-              <div
-                className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-full max-h-full overflow-auto p-2"
-                style={{
-                  transform: `scale(${zoomLevel})`,
-                  transition: 'transform 0.15s ease',
-                }}
-              >
-                <div className="flex flex-col items-center">
-                  <span className="text-[11px] font-semibold text-slate-500 mb-1">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full h-full items-center justify-items-center p-2 overflow-auto">
+                <div className="flex flex-col items-center max-w-full max-h-full">
+                  <span className="text-xs font-mono text-[#8C95A4] mb-1.5">
                     {isCameraActive ? 'Kamera Asli (Live)' : 'Citra Asli'}
                   </span>
-                  <div className="rounded-lg border border-slate-200 overflow-hidden shadow-xs bg-white">
+                  <div
+                    className="border border-[#2C313C] overflow-hidden bg-[#0B0D10]"
+                    style={
+                      zoomMode === 'manual'
+                        ? { width: `${renderedWidth}px`, height: `${renderedHeight}px` }
+                        : undefined
+                    }
+                  >
                     {isCameraActive ? (
                       <video
                         ref={attachVideoStream}
                         autoPlay
                         playsInline
                         muted
-                        className="max-h-[280px] w-auto object-contain block"
+                        className={zoomMode === 'manual' ? 'w-full h-full object-contain block' : 'max-h-[calc(100vh-440px)] min-h-[220px] w-auto object-contain block'}
                         style={{ transform: 'scaleX(-1)' }}
                       />
                     ) : (
                       <img
                         src={originalImageBase64 || ''}
                         alt="Original"
-                        className="max-h-[280px] w-auto object-contain block"
+                        className={zoomMode === 'manual' ? 'w-full h-full object-contain block' : 'max-h-[calc(100vh-440px)] min-h-[220px] w-auto object-contain block'}
                       />
                     )}
                   </div>
                 </div>
 
-                <div className="flex flex-col items-center">
-                  <span className="text-[11px] font-semibold text-blue-600 mb-1">
+                <div className="flex flex-col items-center max-w-full max-h-full">
+                  <span className="text-xs font-mono text-[#F5B014] mb-1.5">
                     {selectedStageResult
                       ? `Tahap: ${selectedStageResult.operation_name}`
-                      : 'Citra Hasil Pengolahan'}
+                      : 'Citra Hasil'}
                   </span>
-                  <div className="rounded-lg border border-slate-200 overflow-hidden shadow-xs bg-white">
+                  <div
+                    className="border border-[#2C313C] overflow-hidden bg-[#0B0D10]"
+                    style={
+                      zoomMode === 'manual'
+                        ? { width: `${renderedWidth}px`, height: `${renderedHeight}px` }
+                        : undefined
+                    }
+                  >
                     {isCameraActive && !activeProcessed ? (
                       <video
                         ref={attachVideoStream}
                         autoPlay
                         playsInline
                         muted
-                        className="max-h-[280px] w-auto object-contain block"
+                        className={zoomMode === 'manual' ? 'w-full h-full object-contain block' : 'max-h-[calc(100vh-440px)] min-h-[220px] w-auto object-contain block'}
                         style={{ transform: 'scaleX(-1)' }}
                       />
                     ) : (
                       <img
                         src={activeProcessed || originalImageBase64 || ''}
                         alt="Processed"
-                        className="max-h-[280px] w-auto object-contain block"
+                        className={zoomMode === 'manual' ? 'w-full h-full object-contain block' : 'max-h-[calc(100vh-440px)] min-h-[220px] w-auto object-contain block'}
                       />
                     )}
                   </div>
@@ -663,10 +827,11 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
             {/* View Mode: Processed Only */}
             {viewMode === 'processedOnly' && (
               <div
-                className="max-w-full max-h-full overflow-hidden shadow-md rounded-lg border border-slate-200 bg-white"
+                className="shrink-0 overflow-hidden border border-[#2C313C] bg-[#0B0D10]"
                 style={{
-                  transform: `scale(${zoomLevel})`,
-                  transition: 'transform 0.15s ease',
+                  width: `${renderedWidth}px`,
+                  height: `${renderedHeight}px`,
+                  transform: zoomMode === 'manual' ? `translate(${panOffset.x}px, ${panOffset.y}px)` : undefined,
                 }}
               >
                 {isCameraActive && !activeProcessed ? (
@@ -675,14 +840,14 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
                     autoPlay
                     playsInline
                     muted
-                    className="max-h-[310px] w-auto object-contain block"
+                    className="w-full h-full object-contain block"
                     style={{ transform: 'scaleX(-1)' }}
                   />
                 ) : (
                   <img
                     src={activeProcessed || originalImageBase64 || ''}
                     alt="Processed Full"
-                    className="max-h-[310px] w-auto object-contain block"
+                    className="w-full h-full object-contain block"
                   />
                 )}
               </div>
@@ -690,11 +855,11 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
 
             {/* Processing Spinner Overlay */}
             {isProcessing && !isCameraActive && (
-              <div className="absolute inset-0 bg-slate-900/30 backdrop-blur-xs flex items-center justify-center z-10">
-                <div className="bg-white px-4 py-3 rounded-xl shadow-lg border border-slate-200 flex items-center gap-3">
-                  <div className="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
-                  <span className="text-xs font-semibold text-slate-800">
-                    Memproses Algoritma OpenCV...
+              <div className="absolute inset-0 bg-[#0B0D10]/65 backdrop-blur-xs flex items-center justify-center z-10">
+                <div className="bg-[#14171E] px-4 py-2.5 rounded border border-[#343A46] flex items-center gap-3">
+                  <div className="w-4 h-4 border-2 border-[#F5B014] border-t-transparent rounded-full animate-spin" />
+                  <span className="text-xs font-medium text-[#F3F5F8]">
+                    Memproses di OpenCV...
                   </span>
                 </div>
               </div>
@@ -703,30 +868,28 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
         )}
       </div>
 
-      {/* Bottom Metadata Bar */}
+      {/* Bottom Stage Telemetry Strip */}
       {imageStats && (
-        <div className="px-4 py-2 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-          <div className="flex items-center gap-3">
+        <div className="px-4 py-1.5 border-t border-[#242832] bg-[#12151B] flex flex-wrap items-center justify-between gap-2 text-xs text-[#8C95A4] font-mono shrink-0">
+          <div className="flex items-center gap-4">
             <span>
-              Resolusi: <strong className="text-slate-800">{imageStats.width} × {imageStats.height}</strong> px
+              <strong className="text-[#F3F5F8]">{imageStats.width}×{imageStats.height}</strong> px
             </span>
             <span>
-              Total Piksel: <strong className="text-slate-800">{imageStats.total_pixels.toLocaleString()}</strong>
+              <strong className="text-[#F3F5F8]">{imageStats.total_pixels.toLocaleString()}</strong> piksel
             </span>
             <span>
-              Kanal: <strong className="text-slate-800">{imageStats.is_grayscale ? 'Grayscale (1 Kanal)' : `${imageStats.channels} Saluran (RGB)`}</strong>
+              {imageStats.is_grayscale ? 'Grayscale (1ch)' : `RGB (${imageStats.channels}ch)`}
             </span>
           </div>
 
           <div className="flex items-center gap-2">
             {isCameraActive && (
-              <span className="bg-rose-50 text-rose-700 px-2 py-0.5 rounded border border-rose-200 font-medium">
-                Kamera Realtime Aktif
-              </span>
+              <span className="text-rose-300">● Kamera Realtime</span>
             )}
             {selectedStageResult && (
-              <span className="bg-blue-50 text-blue-700 px-2 py-0.5 rounded border border-blue-200 font-medium">
-                Tahap Aktif: {selectedStageResult.operation_name} ({selectedStageResult.execution_time_ms} ms)
+              <span className="text-[#F5B014]">
+                {selectedStageResult.operation_name} · {selectedStageResult.execution_time_ms} ms
               </span>
             )}
           </div>

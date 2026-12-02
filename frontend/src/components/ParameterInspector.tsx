@@ -2,7 +2,6 @@ import React from 'react';
 import type { OperationMetadata, PipelineStep } from '../types';
 import {
   Sliders,
-  HelpCircle,
   Binary,
   ArrowRightLeft,
   BookOpen,
@@ -23,13 +22,11 @@ export const ParameterInspector: React.FC<ParameterInspectorProps> = ({
 }) => {
   if (!selectedStep || !operation) {
     return (
-      <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-6 flex flex-col items-center justify-center text-center h-full">
-        <div className="w-12 h-12 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
-          <Sliders className="w-6 h-6" />
-        </div>
-        <h3 className="text-xs font-semibold text-slate-800">Tidak Ada Tahap Terpilih</h3>
-        <p className="text-[11px] text-slate-400 mt-1 max-w-[240px] leading-relaxed">
-          Pilih salah satu tahap pada Pipeline Builder untuk menyesuaikan parameter operasi dan melihat penjelasan teorinya.
+      <div className="bg-[#14171E] p-5 flex flex-col items-center justify-center text-center h-full">
+        <Sliders className="w-6 h-6 text-[#373E4C] mb-2" />
+        <h3 className="text-[13px] font-semibold text-[#C7CDD8]">Inspektor Parameter</h3>
+        <p className="text-xs text-[#8C95A4] mt-1 max-w-[240px]">
+          Pilih salah satu tahap di Pipeline untuk mengatur parameter operasi.
         </p>
       </div>
     );
@@ -41,20 +38,96 @@ export const ParameterInspector: React.FC<ParameterInspectorProps> = ({
   };
 
   const handleParamChange = (paramName: string, value: any) => {
-    const updated = {
+    onUpdateConfig(selectedStep.step_id, {
       ...currentConfig,
       [paramName]: value,
-    };
-    onUpdateConfig(selectedStep.step_id, updated);
+    });
   };
 
-  // Generate local structuring element matrix preview for Erosion and Dilation
   const renderKernelMatrixPreview = () => {
     if (!operation.has_kernel_preview) return null;
 
+    // 1. Convolution kernels (Sharpening, Emboss, Sobel)
+    if (
+      operation.id === 'filter_sharpen' ||
+      operation.id === 'filter_emboss' ||
+      operation.id === 'edge_detection_sobel'
+    ) {
+      let matrix: number[][] = [];
+      let subtitle = '3×3';
+
+      if (operation.id === 'filter_sharpen') {
+        const s = Number(currentConfig.strength ?? 1.0);
+        const center = Number((1 + 4 * s).toFixed(1));
+        const side = Number((-s).toFixed(1));
+        matrix = [
+          [0, side, 0],
+          [side, center, side],
+          [0, side, 0],
+        ];
+        subtitle = `Laplacian · s=${s}`;
+      } else if (operation.id === 'filter_emboss') {
+        const dir = currentConfig.direction || 'top_left';
+        matrix =
+          dir === 'bottom_right'
+            ? [
+                [2, 1, 0],
+                [1, 1, -1],
+                [0, -1, -2],
+              ]
+            : [
+                [-2, -1, 0],
+                [-1, 1, 1],
+                [0, 1, 2],
+              ];
+        subtitle = dir === 'bottom_right' ? 'Kanan Bawah' : 'Kiri Atas';
+      } else {
+        matrix = [
+          [-1, 0, 1],
+          [-2, 0, 2],
+          [-1, 0, 1],
+        ];
+        subtitle = `Sobel Gx (${currentConfig.kernel_size || 3}×${currentConfig.kernel_size || 3})`;
+      }
+
+      return (
+        <div className="flex flex-col items-center justify-center p-3 bg-[#0E1015] rounded border border-[#242832]">
+          <div className="w-full flex items-center justify-between mb-2">
+            <span className="text-[11px] font-medium text-[#C7CDD8] flex items-center gap-1.5">
+              <Binary className="w-3.5 h-3.5 text-[#F5B014]" />
+              Kernel Konvolusi
+            </span>
+            <span className="text-[11px] text-[#8C95A4] font-mono">{subtitle}</span>
+          </div>
+
+          <div
+            className="grid gap-1"
+            style={{ gridTemplateColumns: `repeat(${matrix[0].length}, minmax(0, 1fr))` }}
+          >
+            {matrix.map((row, rIdx) =>
+              row.map((cell, cIdx) => (
+                <div
+                  key={`${rIdx}-${cIdx}`}
+                  className={`min-w-[28px] h-6 px-1 rounded-[2px] flex items-center justify-center text-[10px] font-bold font-mono ${
+                    cell > 0
+                      ? 'bg-[#F5B014] text-[#0B0D10]'
+                      : cell < 0
+                      ? 'bg-[#281319] text-rose-300 border border-rose-500/30'
+                      : 'bg-[#1A1E27] text-[#6B7280]'
+                  }`}
+                >
+                  {cell}
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // 2. Morphological structuring elements (Erosion & Dilation)
     const shape = currentConfig.kernel_shape || 'rect';
     const size = Number(currentConfig.kernel_size) || 3;
-
     const matrix: number[][] = [];
     const radius = Math.floor(size / 2);
 
@@ -77,80 +150,71 @@ export const ParameterInspector: React.FC<ParameterInspectorProps> = ({
     }
 
     return (
-      <div className="mt-4 p-3 bg-slate-50 rounded-lg border border-slate-200">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-[11px] font-semibold text-slate-700 flex items-center gap-1.5">
-            <Binary className="w-3.5 h-3.5 text-blue-600" />
-            Visualisasi Matriks Elemen Penstruktur ({size} × {size})
+      <div className="flex flex-col items-center justify-center p-3 bg-[#0E1015] rounded border border-[#242832]">
+        <div className="w-full flex items-center justify-between mb-2">
+          <span className="text-[11px] font-medium text-[#C7CDD8] flex items-center gap-1.5">
+            <Binary className="w-3.5 h-3.5 text-[#F5B014]" />
+            Kernel {size}×{size}
           </span>
-          <span className="text-[10px] text-slate-400 uppercase font-mono">{shape}</span>
+          <span className="text-[11px] text-[#8C95A4] font-mono">{shape}</span>
         </div>
 
-        <div className="flex justify-center py-2">
-          <div
-            className="grid gap-1 bg-slate-200 p-1.5 rounded-md shadow-inner"
-            style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}
-          >
-            {matrix.map((row, rIdx) =>
-              row.map((cell, cIdx) => (
-                <div
-                  key={`${rIdx}-${cIdx}`}
-                  className={`w-5 h-5 rounded flex items-center justify-center text-[10px] font-bold font-mono transition-colors ${
-                    cell === 1
-                      ? 'bg-blue-600 text-white shadow-xs'
-                      : 'bg-white text-slate-300'
-                  }`}
-                  title={`(${rIdx}, ${cIdx}): ${cell}`}
-                >
-                  {cell}
-                </div>
-              ))
-            )}
-          </div>
+        <div
+          className="grid gap-1"
+          style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}
+        >
+          {matrix.map((row, rIdx) =>
+            row.map((cell, cIdx) => (
+              <div
+                key={`${rIdx}-${cIdx}`}
+                className={`w-4 h-4 rounded-[2px] flex items-center justify-center text-[9px] font-bold font-mono ${
+                  cell === 1
+                    ? 'bg-[#F5B014] text-[#0B0D10]'
+                    : 'bg-[#1A1E27] text-[#4B5563]'
+                }`}
+              >
+                {cell}
+              </div>
+            ))
+          )}
         </div>
-        <p className="text-[10px] text-slate-500 text-center mt-1">
-          Piksel biru (1) mendefinisikan area tetangga yang diuji nilai minimum/maksimumnya.
-        </p>
       </div>
     );
   };
 
-  // Axis illustration for Mirroring
   const renderMirrorAxisPreview = () => {
     if (operation.id !== 'geometry_mirroring') return null;
     const axis = currentConfig.axis || 'horizontal';
 
     return (
-      <div className="mt-4 p-3 bg-slate-50 rounded-lg border border-slate-200">
+      <div className="p-2.5 bg-[#0E1015] rounded border border-[#242832]">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-[11px] font-semibold text-slate-700 flex items-center gap-1.5">
-            <ArrowRightLeft className="w-3.5 h-3.5 text-blue-600" />
-            Ilustrasi Sumbu Transformasi
+          <span className="text-[11px] font-medium text-[#C7CDD8] flex items-center gap-1.5">
+            <ArrowRightLeft className="w-3.5 h-3.5 text-[#F5B014]" />
+            Sumbu
           </span>
-          <span className="text-[10px] font-mono text-blue-600 uppercase font-semibold">{axis}</span>
+          <span className="text-[11px] font-mono text-[#F5B014]">{axis}</span>
         </div>
 
-        <div className="flex items-center justify-center p-3">
-          <div className="relative w-36 h-24 border-2 border-dashed border-slate-300 rounded bg-white flex items-center justify-center">
+        <div className="flex items-center justify-center py-1">
+          <div className="relative w-28 h-16 border border-dashed border-[#343A46] rounded bg-[#0B0D10] flex items-center justify-center">
             {axis === 'horizontal' && (
               <>
-                <div className="absolute top-0 bottom-0 left-1/2 w-0.5 bg-rose-500 shadow" />
-                <span className="text-[10px] text-rose-600 font-bold absolute -top-4">Sumbu Y</span>
-                <span className="text-xs font-semibold text-slate-700">Kiri ↔ Kanan</span>
+                <div className="absolute top-0 bottom-0 left-1/2 w-0.5 bg-[#F5B014]" />
+                <span className="text-[11px] text-[#C7CDD8]">Kiri ↔ Kanan</span>
               </>
             )}
             {axis === 'vertical' && (
               <>
-                <div className="absolute left-0 right-0 top-1/2 h-0.5 bg-rose-500 shadow" />
-                <span className="text-[10px] text-rose-600 font-bold absolute -right-5">Sumbu X</span>
-                <span className="text-xs font-semibold text-slate-700">Atas ↕ Bawah</span>
+                <div className="absolute left-0 right-0 top-1/2 h-0.5 bg-[#F5B014]" />
+                <span className="text-[11px] text-[#C7CDD8]">Atas ↕ Bawah</span>
               </>
             )}
             {axis === 'both' && (
               <>
-                <div className="absolute top-0 bottom-0 left-1/2 w-0.5 bg-rose-500 shadow" />
-                <div className="absolute left-0 right-0 top-1/2 h-0.5 bg-rose-500 shadow" />
-                <span className="text-xs font-semibold text-slate-700">Rotasi 180°</span>
+                <div className="absolute top-0 bottom-0 left-1/2 w-0.5 bg-[#F5B014]" />
+                <div className="absolute left-0 right-0 top-1/2 h-0.5 bg-[#F5B014]" />
+                <span className="text-[11px] text-[#C7CDD8]">180°</span>
               </>
             )}
           </div>
@@ -160,53 +224,44 @@ export const ParameterInspector: React.FC<ParameterInspectorProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 shadow-xs flex flex-col h-full overflow-hidden">
+    <div className="bg-[#14171E] flex flex-col h-full overflow-hidden">
       {/* Header */}
-      <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <Sliders className="w-4 h-4 text-blue-600" />
-            <h2 className="text-sm font-semibold text-slate-900">{operation.name}</h2>
-          </div>
-          <span className="text-[11px] text-slate-500">
-            {operation.category}
-          </span>
-        </div>
+      <div className="px-4 py-2 border-b border-[#242832] flex items-center justify-between gap-2 shrink-0">
+        <h2 className="text-[13px] font-semibold text-[#F3F5F8] truncate">
+          {operation.name}
+        </h2>
 
         <button
           onClick={onOpenFullTheory}
-          className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-md transition-colors"
-          title="Baca seluruh teori akademik & rumus KaTeX"
+          className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-[#F5B014] hover:bg-[#1E232D] rounded transition-colors shrink-0 cursor-pointer"
         >
-          <BookOpen className="w-3 h-3" />
-          <span>Lihat Teori</span>
+          <BookOpen className="w-3.5 h-3.5" />
+          <span>Teori</span>
         </button>
       </div>
 
-      {/* Content Form & Explanation */}
-      <div className="p-4 overflow-y-auto space-y-4 flex-1">
-        {/* Parameter Fields */}
-        <div className="space-y-3">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
-            Pengaturan Parameter
-          </span>
-
-          {operation.config_schema.length === 0 ? (
-            <p className="text-xs text-slate-500 italic">
-              Operasi ini tidak memerlukan parameter input tambahan.
-            </p>
-          ) : (
-            operation.config_schema.map((field) => {
+      {/* Parameter Form */}
+      <div className="p-4 overflow-y-auto flex-1 space-y-4">
+        {operation.config_schema.length === 0 ? (
+          <p className="text-xs text-[#8C95A4]">
+            Operasi ini tidak memerlukan parameter tambahan.
+          </p>
+        ) : (
+          <div className="space-y-3.5">
+            {operation.config_schema.map((field, idx) => {
               const val = currentConfig[field.name] ?? field.default;
 
               return (
-                <div key={field.name} className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-medium text-slate-700">
+                <div
+                  key={field.name}
+                  className={`space-y-2 ${idx > 0 ? 'pt-3.5 border-t border-[#1E222B]' : ''}`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-medium text-[#E2E6EE]">
                       {field.label}
                     </label>
                     {field.type === 'slider' && (
-                      <span className="text-xs font-mono font-bold text-blue-600">
+                      <span className="text-xs font-mono font-semibold text-[#F5B014]">
                         {val}
                       </span>
                     )}
@@ -220,7 +275,7 @@ export const ParameterInspector: React.FC<ParameterInspectorProps> = ({
                         const num = Number(raw);
                         handleParamChange(field.name, isNaN(num) ? raw : num);
                       }}
-                      className="w-full text-xs rounded-lg border border-slate-200 p-2 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      className="w-full text-xs rounded border border-[#282D37] px-2.5 py-2 bg-[#0E1015] text-[#F3F5F8] focus:outline-none focus:border-[#F5B014]"
                     >
                       {field.options.map((opt) => (
                         <option key={String(opt.value)} value={String(opt.value)}>
@@ -238,33 +293,27 @@ export const ParameterInspector: React.FC<ParameterInspectorProps> = ({
                       step={field.step ?? 1}
                       value={val}
                       onChange={(e) => handleParamChange(field.name, Number(e.target.value))}
-                      className="w-full accent-blue-600 cursor-pointer"
+                      className="w-full lab-slider"
                     />
                   )}
 
                   {field.description && (
-                    <p className="text-[10px] text-slate-400">{field.description}</p>
+                    <p className="text-[11px] text-[#8C95A4] leading-snug">
+                      {field.description}
+                    </p>
                   )}
                 </div>
               );
-            })
-          )}
-        </div>
-
-        {/* Custom Matrix / Visualizer Preview */}
-        {renderKernelMatrixPreview()}
-        {renderMirrorAxisPreview()}
-
-        {/* Academic "Why is it like this?" Card */}
-        <div className="p-3 rounded-lg bg-blue-50/60 border border-blue-200 text-xs">
-          <div className="flex items-center gap-1.5 font-semibold text-blue-900 mb-1">
-            <HelpCircle className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-            <span>Mengapa Hasilnya Seperti Ini?</span>
+            })}
           </div>
-          <p className="text-[11px] text-blue-800 leading-relaxed">
-            {operation.explanation.mengapa_seperti_ini}
-          </p>
-        </div>
+        )}
+
+        {(operation.has_kernel_preview || operation.id === 'geometry_mirroring') && (
+          <div className="pt-3.5 border-t border-[#242832]">
+            {renderKernelMatrixPreview()}
+            {renderMirrorAxisPreview()}
+          </div>
+        )}
       </div>
     </div>
   );

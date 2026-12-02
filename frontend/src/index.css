@@ -2,40 +2,85 @@
 
 @layer base {
   :root {
-    --cobalt-50: #eff6ff;
-    --cobalt-100: #dbeafe;
-    --cobalt-200: #bfdbfe;
-    --cobalt-500: #3b82f6;
-    --cobalt-600: #2563eb;
-    --cobalt-700: #1d4ed8;
-    --cobalt-900: #1e3a8a;
+    --bg-bench: #111317;
+    --surface-panel: #181B22;
+    --surface-elevated: #20242D;
+    --surface-well: #0B0D10;
+    --border-hairline: #282D37;
+    --border-strong: #373E4C;
+    --ink-primary: #F2F4F7;
+    --ink-secondary: #C5CBD6;
+    --ink-muted: #8891A0;
+    --accent-amber: #E5A00D;
+    --accent-amber-hover: #F5B21B;
+    --signal-ok: #10B981;
+    --signal-err: #F43F5E;
   }
 
   body {
-    background-color: #f8fafc;
-    color: #0f172a;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--bg-bench);
+    color: var(--ink-primary);
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     margin: 0;
     padding: 0;
     min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  code, pre, .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   }
 }
 
-/* Custom scrollbars */
+/* Recessed optical darkroom stage grid */
+.optical-stage-grid {
+  background-color: #0B0D10;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Precision range slider */
+input[type="range"].lab-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: #282D37;
+  height: 4px;
+  border-radius: 2px;
+  outline: none;
+}
+
+input[type="range"].lab-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: #E5A00D;
+  border: 1px solid #0B0D10;
+  cursor: pointer;
+}
+
+input[type="range"].lab-slider::-webkit-slider-thumb:hover {
+  background: #F5B21B;
+}
+
+/* Custom darkroom scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: #111317;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 9999px;
+  background: #2F3542;
+  border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #454D5E;
 }

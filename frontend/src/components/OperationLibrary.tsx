@@ -7,8 +7,6 @@ import {
   BarChart3,
   Plus,
   Info,
-  Clock,
-  CheckCircle2,
   Lock,
 } from 'lucide-react';
 
@@ -19,27 +17,101 @@ interface OperationLibraryProps {
 }
 
 const CATEGORIES = [
-  {
-    id: 'Operasi Morfologi dan Geometri',
-    name: 'Morfologi & Geometri',
-    icon: Scissors,
-  },
-  {
-    id: 'Transformasi Warna dan Intensitas',
-    name: 'Warna & Intensitas',
-    icon: Layers,
-  },
-  {
-    id: 'Filter dan Efek Visual',
-    name: 'Filter & Efek',
-    icon: Sparkles,
-  },
-  {
-    id: 'Segmentasi, Histogram, dan Deteksi Tepi',
-    name: 'Segmentasi & Tepi',
-    icon: BarChart3,
-  },
+  { id: 'Operasi Morfologi dan Geometri', name: 'Morfologi', icon: Scissors },
+  { id: 'Transformasi Warna dan Intensitas', name: 'Warna', icon: Layers },
+  { id: 'Filter dan Efek Visual', name: 'Filter', icon: Sparkles },
+  { id: 'Segmentasi, Histogram, dan Deteksi Tepi', name: 'Segmentasi', icon: BarChart3 },
 ];
+
+/** Visual 28x28 SVG kernel/algorithm glyph so each operation is recognizable at a glance */
+const OperationGlyph: React.FC<{ id: string }> = ({ id }) => {
+  // 3x3 matrix glyphs for spatial/morphological operations
+  const renderMatrix = (cells: number[]) => (
+    <svg viewBox="0 0 24 24" className="w-7 h-7 shrink-0">
+      <rect x="0.5" y="0.5" width="23" height="23" rx="3" fill="#0B0D10" stroke="#282D37" />
+      {cells.map((v, i) => {
+        const r = Math.floor(i / 3);
+        const c = i % 3;
+        const opacity = v === 2 ? 1 : v === 1 ? 0.55 : 0.12;
+        return (
+          <rect
+            key={i}
+            x={3.5 + c * 6}
+            y={3.5 + r * 6}
+            width="5"
+            height="5"
+            rx="1"
+            fill="#F5B014"
+            fillOpacity={opacity}
+          />
+        );
+      })}
+    </svg>
+  );
+
+  switch (id) {
+    case 'morphology_erosion':
+      return renderMatrix([0, 1, 0, 1, 2, 1, 0, 1, 0]);
+    case 'morphology_dilation':
+      return renderMatrix([1, 2, 1, 2, 2, 2, 1, 2, 1]);
+    case 'filter_blur':
+      return renderMatrix([1, 1, 1, 1, 2, 1, 1, 1, 1]);
+    case 'filter_sharpen':
+      return renderMatrix([0, 0, 0, 0, 2, 0, 0, 0, 0]);
+    case 'filter_emboss':
+      return renderMatrix([0, 0, 1, 0, 1, 0, 2, 0, 0]);
+    case 'edge_detection_sobel':
+      return renderMatrix([2, 1, 0, 2, 1, 0, 2, 1, 0]);
+    case 'geometry_mirroring':
+      return (
+        <svg viewBox="0 0 24 24" className="w-7 h-7 shrink-0">
+          <rect x="0.5" y="0.5" width="23" height="23" rx="3" fill="#0B0D10" stroke="#282D37" />
+          <line x1="12" y1="3" x2="12" y2="21" stroke="#F5B014" strokeWidth="1.5" strokeDasharray="2 2" />
+          <polygon points="5,8 10,12 5,16" fill="#F5B014" fillOpacity="0.85" />
+          <polygon points="19,8 14,12 19,16" fill="#8C95A4" fillOpacity="0.65" />
+        </svg>
+      );
+    case 'intensity_negative':
+      return (
+        <svg viewBox="0 0 24 24" className="w-7 h-7 shrink-0">
+          <rect x="0.5" y="0.5" width="23" height="23" rx="3" fill="#0B0D10" stroke="#282D37" />
+          <line x1="4" y1="5" x2="20" y2="19" stroke="#F5B014" strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
+      );
+    case 'intensity_brightness':
+      return (
+        <svg viewBox="0 0 24 24" className="w-7 h-7 shrink-0">
+          <rect x="0.5" y="0.5" width="23" height="23" rx="3" fill="#0B0D10" stroke="#282D37" />
+          <line x1="4" y1="16" x2="17" y2="5" stroke="#F5B014" strokeWidth="1.8" strokeLinecap="round" />
+          <line x1="4" y1="19" x2="20" y2="6" stroke="#8C95A4" strokeWidth="1" strokeDasharray="2 2" />
+        </svg>
+      );
+    case 'segmentation_threshold':
+      return (
+        <svg viewBox="0 0 24 24" className="w-7 h-7 shrink-0">
+          <rect x="0.5" y="0.5" width="23" height="23" rx="3" fill="#0B0D10" stroke="#282D37" />
+          <polyline points="4,18 12,18 12,6 20,6" fill="none" stroke="#F5B014" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case 'histogram_equalization':
+      return (
+        <svg viewBox="0 0 24 24" className="w-7 h-7 shrink-0">
+          <rect x="0.5" y="0.5" width="23" height="23" rx="3" fill="#0B0D10" stroke="#282D37" />
+          {[12, 13, 11, 13, 12].map((h, i) => (
+            <rect key={i} x={4 + i * 3.4} y={20 - h} width="2.4" height={h} fill="#F5B014" fillOpacity={0.85} />
+          ))}
+        </svg>
+      );
+    default:
+      return (
+        <svg viewBox="0 0 24 24" className="w-7 h-7 shrink-0">
+          <rect x="0.5" y="0.5" width="23" height="23" rx="3" fill="#0B0D10" stroke="#282D37" />
+          <circle cx="12" cy="12" r="5" fill="none" stroke="#F5B014" strokeWidth="1.6" />
+          <circle cx="12" cy="12" r="2" fill="#F5B014" />
+        </svg>
+      );
+  }
+};
 
 export const OperationLibrary: React.FC<OperationLibraryProps> = ({
   operations,
@@ -55,24 +127,19 @@ export const OperationLibrary: React.FC<OperationLibraryProps> = ({
   );
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 shadow-xs flex flex-col h-full overflow-hidden">
-      {/* Panel Header */}
-      <div className="px-4 py-3 border-b border-slate-200">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-900">
-            Katalog Operasi Citra
-          </h2>
-          <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">
-            {operations.length} Operasi
-          </span>
-        </div>
-        <p className="text-xs text-slate-500 mt-0.5">
-          Pilih operasi pengolahan citra digital untuk ditambahkan ke pipeline pemrosesan.
-        </p>
+    <div className="flex flex-col h-full bg-[#14171E] overflow-hidden">
+      {/* Section Title */}
+      <div className="px-4 py-2.5 border-b border-[#242832] flex items-center justify-between shrink-0">
+        <h2 className="text-[13px] font-semibold text-[#F3F5F8]">
+          Katalog Operasi
+        </h2>
+        <span className="text-xs font-mono text-[#8C95A4]">
+          {operations.length} algoritma
+        </span>
       </div>
 
-      {/* Category Tabs - Clean, without member labels */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-2 bg-slate-50/70 border-b border-slate-200">
+      {/* Category Tabs */}
+      <div className="grid grid-cols-4 border-b border-[#242832] bg-[#111319] shrink-0">
         {CATEGORIES.map((cat) => {
           const Icon = cat.icon;
           const isActive = selectedCategory === cat.id;
@@ -80,24 +147,24 @@ export const OperationLibrary: React.FC<OperationLibraryProps> = ({
             <button
               key={cat.id}
               onClick={() => setSelectedCategory(cat.id)}
-              className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-medium transition-all ${
+              className={`flex items-center justify-center gap-1.5 py-2.5 px-1.5 text-xs font-medium border-b-2 transition-colors cursor-pointer ${
                 isActive
-                  ? 'bg-white text-blue-700 shadow-xs border border-blue-200 ring-1 ring-blue-500/20'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                  ? 'border-[#F5B014] text-[#F3F5F8] bg-[#14171E]'
+                  : 'border-transparent text-[#8C95A4] hover:text-[#E2E6EE]'
               }`}
             >
-              <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-blue-600' : 'text-slate-400'}`} />
+              <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[#F5B014]' : 'text-[#6B7280]'}`} />
               <span className="truncate">{cat.name}</span>
             </button>
           );
         })}
       </div>
 
-      {/* Operations List */}
-      <div className="p-3 overflow-y-auto space-y-2.5 flex-1">
+      {/* Flat List of Operations */}
+      <div className="overflow-y-auto divide-y divide-[#1E222B] flex-1">
         {filteredOps.length === 0 ? (
-          <div className="text-center py-8 text-xs text-slate-400">
-            Memuat daftar operasi dari backend...
+          <div className="text-center py-10 text-xs text-[#8C95A4]">
+            Memuat operasi dari backend...
           </div>
         ) : (
           filteredOps.map((op) => {
@@ -106,81 +173,51 @@ export const OperationLibrary: React.FC<OperationLibraryProps> = ({
             return (
               <div
                 key={op.id}
-                className={`p-3 rounded-lg border transition-all ${
+                className={`px-3.5 py-2.5 flex items-center gap-3 transition-colors ${
                   isReady
-                    ? 'border-slate-200 hover:border-blue-300 hover:shadow-xs bg-white'
-                    : 'border-dashed border-slate-200 bg-slate-50/60 opacity-80'
+                    ? 'hover:bg-[#1B1F29]'
+                    : 'opacity-50'
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="font-semibold text-xs text-slate-900 truncate">
-                        {op.name}
-                      </span>
+                <OperationGlyph id={op.id} />
 
-                      {/* Status Badge */}
-                      {isReady ? (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          <CheckCircle2 className="w-2.5 h-2.5" />
-                          Siap
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
-                          <Clock className="w-2.5 h-2.5" />
-                          Dalam Pengembangan
-                        </span>
-                      )}
-                    </div>
+                <div className="flex-1 min-w-0" title={op.description}>
+                  <div className="text-[13px] font-medium text-[#F3F5F8] truncate">
+                    {op.name}
+                  </div>
+                  <p className="text-[11px] text-[#8C95A4] line-clamp-2 leading-snug mt-0.5">
+                    {op.description}
+                  </p>
+                </div>
 
-                    <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-                      {op.description}
-                    </p>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    onClick={() => onInspectOperation(op)}
+                    className="p-1.5 rounded text-[#8C95A4] hover:text-[#F3F5F8] hover:bg-[#242936] transition-colors cursor-pointer"
+                    title="Lihat Teori & Rumus"
+                  >
+                    <Info className="w-4 h-4" />
+                  </button>
 
-                    {op.has_kernel_preview && (
-                      <div className="mt-2 text-[11px] text-blue-600 font-medium">
-                        ✓ Dilengkapi Visualisasi Matriks Kernel 2D
-                      </div>
+                  <button
+                    onClick={() => onAddOperation(op)}
+                    disabled={!isReady}
+                    className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold transition-colors ${
+                      isReady
+                        ? 'bg-[#222733] hover:bg-[#F5B014] text-[#F3F5F8] hover:text-[#0B0D10] cursor-pointer'
+                        : 'bg-[#1A1D25] text-[#6B7280] cursor-not-allowed'
+                    }`}
+                    title={isReady ? 'Tambahkan ke Pipeline' : 'Belum tersedia'}
+                  >
+                    {isReady ? (
+                      <>
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Pilih</span>
+                      </>
+                    ) : (
+                      <Lock className="w-3.5 h-3.5" />
                     )}
-                  </div>
-
-                  {/* Actions */}
-                  <div className="flex flex-col gap-1.5 shrink-0">
-                    <button
-                      onClick={() => onInspectOperation(op)}
-                      className="p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
-                      title="Lihat Teori, Rumus KaTeX, dan Parameter"
-                    >
-                      <Info className="w-3.5 h-3.5" />
-                    </button>
-
-                    <button
-                      onClick={() => onAddOperation(op)}
-                      disabled={!isReady}
-                      className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium transition-all ${
-                        isReady
-                          ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-xs active:scale-95'
-                          : 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                      }`}
-                      title={
-                        isReady
-                          ? 'Tambahkan operasi ke Pipeline'
-                          : 'Operasi ini sedang dalam pengembangan'
-                      }
-                    >
-                      {isReady ? (
-                        <>
-                          <Plus className="w-3 h-3" />
-                          <span>Pilih</span>
-                        </>
-                      ) : (
-                        <>
-                          <Lock className="w-3 h-3" />
-                          <span>Terkunci</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
+                  </button>
                 </div>
               </div>
             );

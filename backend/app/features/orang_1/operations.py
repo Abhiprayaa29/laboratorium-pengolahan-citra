@@ -91,6 +91,9 @@ class NegativeOperation(BaseImageOperation):
     )
 
     def process(self, image: np.ndarray, config: Dict[str, Any]) -> np.ndarray:
+        if len(image.shape) == 3 and image.shape[2] == 4:
+            rgb = (255 - image[:, :, :3]).astype(np.uint8)
+            return np.dstack([rgb, image[:, :, 3]])
         return (255 - image).astype(np.uint8)
 
 
@@ -131,10 +134,11 @@ class SepiaOperation(BaseImageOperation):
 
     def process(self, image: np.ndarray, config: Dict[str, Any]) -> np.ndarray:
         intensity = float(config.get("intensity", 1.0))
+        has_alpha = len(image.shape) == 3 and image.shape[2] == 4
         if len(image.shape) == 2:
             rgb = np.stack([image, image, image], axis=2)
         else:
-            rgb = image
+            rgb = image[:, :, :3]
 
         r = rgb[:, :, 0].astype(np.float32)
         g = rgb[:, :, 1].astype(np.float32)
@@ -149,9 +153,10 @@ class SepiaOperation(BaseImageOperation):
             axis=2,
         ).astype(np.uint8)
 
-        if intensity < 1.0:
-            return cv2.addWeighted(sepia, intensity, rgb, 1.0 - intensity, 0)
-        return sepia
+        out = cv2.addWeighted(sepia, intensity, rgb, 1.0 - intensity, 0) if intensity < 1.0 else sepia
+        if has_alpha:
+            return np.dstack([out, image[:, :, 3]])
+        return out
 
 
 class BrightnessOperation(BaseImageOperation):
@@ -189,5 +194,8 @@ class BrightnessOperation(BaseImageOperation):
 
     def process(self, image: np.ndarray, config: Dict[str, Any]) -> np.ndarray:
         beta = int(config.get("beta", 30))
+        if len(image.shape) == 3 and image.shape[2] == 4:
+            rgb = np.clip(image[:, :, :3].astype(np.int32) + beta, 0, 255).astype(np.uint8)
+            return np.dstack([rgb, image[:, :, 3]])
         bright = image.astype(np.int32) + beta
         return np.clip(bright, 0, 255).astype(np.uint8)

@@ -27,16 +27,57 @@
 
 ---
 
-## 2. Pembagian Modul Kelompok
+## 2. Tim Penyusun & Pembagian Modul
 
-| Modul | Penanggung Jawab | Kategori Operasi | Daftar Operasi | Status Implementasi |
-|---|---|---|---|---|
-| **Modul 1** | **Orang 1** | Transformasi Warna & Intensitas | Grayscale, Negative, Sepia, Brightness | 🟡 *Dalam Pengembangan* |
-| **Modul 2** | **Orang 2** | Filter dan Efek Visual | Blur (Gaussian), Sharpening, Emboss, Sketch | 🟡 *Dalam Pengembangan* |
-| **Modul 3** | **Orang 3** | **Operasi Morfologi & Geometri** | **Erosion, Dilation, Mirroring** | 🟢 **Selesai & Teruji 100% (31 Tests Pass)** |
-| **Modul 4** | **Orang 4** | Segmentasi, Histogram, Deteksi Tepi | Thresholding, Equalization, Sobel Edge Detection | 🟡 *Dalam Pengembangan* |
+**Program Studi Informatika — Universitas Pembangunan Nasional "Veteran" Yogyakarta**
 
-> **Catatan Akademik**: Operasi yang berstatus *Dalam Pengembangan* menampilkan informasi status secara transparan di antarmuka katalog operasi dan tidak dapat dijalankan hingga anggota yang bersangkutan mengimplementasikan algoritma OpenCV-nya.
+- **Abdillah Abhipraya Abrar** (`123240004`)
+- **Gian Abi Firdaus** (`123240017`)
+- **M.Rofiq Mu'adz Fadhillah** (`123240038`)
+- **Muhammad Dimas Setiaji** (`123240240`)
+
+| Modul | Kategori Operasi | Daftar Operasi | Status Implementasi |
+|---|---|---|---|
+| **Modul 1** | Transformasi Warna & Intensitas | Grayscale, Negative, Sepia, Brightness | 🟢 **Selesai & Aktif** |
+| **Modul 2** | Filter dan Efek Visual | Blur (Gaussian), Sharpening, Emboss, Sketch | 🟢 **Selesai & Aktif** |
+| **Modul 3** | Operasi Morfologi & Geometri | Erosion, Dilation, Mirroring | 🟢 **Selesai & Aktif** |
+| **Modul 4** | Segmentasi, Histogram, Deteksi Tepi | Thresholding, Equalization, Sobel Edge Detection | 🟢 **Selesai & Aktif** |
+
+---
+
+## 2.5 Tampilan Antarmuka Web & Contoh Hasil
+
+### Tampilan Aplikasi Web LPCD
+
+| Halaman Awal (`OpenCV Ready`) | Pipeline Multi-Tahap & Histogram 256-Bin |
+|---|---|
+| ![Halaman Awal](contoh_gambar/web/01_halaman_awal.png) | ![Pipeline Multi-Tahap](contoh_gambar/web/04_pipeline_hasil_proses.png) |
+
+| Mode Perbandingan Berdampingan | Modal Teori & Rumus Interaktif |
+|---|---|
+| ![Mode Berdampingan](contoh_gambar/web/05_mode_berdampingan.png) | ![Modal Teori](contoh_gambar/web/07_modal_teori.png) |
+
+### Contoh Gambar Hasil 14 Operasi ([`contoh_gambar/`](contoh_gambar/))
+
+| Input Asli | Grayscale | Negative | Sepia |
+|---|---|---|---|
+| ![Input](contoh_gambar/00_input_sample_color.jpg) | ![Grayscale](contoh_gambar/01_intensity_grayscale.png) | ![Negative](contoh_gambar/02_intensity_negative.png) | ![Sepia](contoh_gambar/03_intensity_sepia.png) |
+
+| Brightness (+30) | Gaussian Blur | Sharpening | Emboss |
+|---|---|---|---|
+| ![Brightness](contoh_gambar/04_intensity_brightness.png) | ![Blur](contoh_gambar/05_filter_blur.png) | ![Sharpen](contoh_gambar/06_filter_sharpen.png) | ![Emboss](contoh_gambar/07_filter_emboss.png) |
+
+| Pencil Sketch | Erosi | Dilasi | Mirroring |
+|---|---|---|---|
+| ![Sketch](contoh_gambar/08_filter_sketch.png) | ![Erosion](contoh_gambar/09_morphology_erosion.png) | ![Dilation](contoh_gambar/10_morphology_dilation.png) | ![Mirroring](contoh_gambar/11_geometry_mirroring.png) |
+
+| Thresholding | Histogram Equalization | Sobel Edge Detection | |
+|---|---|---|---|
+| ![Thresholding](contoh_gambar/12_segmentation_threshold.png) | ![Equalization](contoh_gambar/13_histogram_equalization.png) | ![Sobel](contoh_gambar/14_edge_detection_sobel.png) | |
+
+### Laporan & Dokumentasi
+- **Laporan Tugas Akhir (Word & PDF)**: [`laporan/Laporan_LPCD.docx`](laporan/Laporan_LPCD.docx) · [`laporan/Laporan_LPCD.pdf`](laporan/Laporan_LPCD.pdf)
+- **User Manual (Word & PDF)**: [`laporan/User_Manual_LPCD.docx`](laporan/User_Manual_LPCD.docx) · [`laporan/User_Manual_LPCD.pdf`](laporan/User_Manual_LPCD.pdf)
 
 ---
 
@@ -163,49 +204,14 @@ Aplikasi web LPCD akan otomatis dapat diakses pada browser di: **`http://localho
 
 ## 6. Menjalankan Pengujian Kualitas (Testing & QA)
 
-Seluruh logika matematika dan algoritma pengolahan citra Modul 3 telah diverifikasi secara ketat melalui 31 unit test Pytest:
+Seluruh logika matematika dan 14 algoritma pengolahan citra (Modul 1–4) telah diverifikasi secara ketat melalui **74 unit & integration test Pytest**:
 
 ```bash
 cd backend
-.\.venv\Scripts\python.exe -m pytest -v
+pytest -v
 ```
 
-Hasil Pengujian:
-```text
-tests/test_api_endpoints.py::test_health_endpoint PASSED
-tests/test_api_endpoints.py::test_get_all_operations PASSED
-tests/test_api_endpoints.py::test_get_operation_by_id PASSED
-tests/test_api_endpoints.py::test_get_nonexistent_operation_404 PASSED
-tests/test_api_endpoints.py::test_execute_single_operation PASSED
-tests/test_api_endpoints.py::test_execute_in_development_rejected_or_handled PASSED
-tests/test_api_endpoints.py::test_analyze_image_endpoint PASSED
-tests/test_api_endpoints.py::test_pipeline_execution_endpoint PASSED
-tests/test_api_endpoints.py::test_invalid_base64_returns_400 PASSED
-tests/test_geometry_mirroring.py::test_mirroring_horizontal_flip PASSED
-tests/test_geometry_mirroring.py::test_mirroring_vertical_flip PASSED
-tests/test_geometry_mirroring.py::test_mirroring_both_axes_flip PASSED
-tests/test_geometry_mirroring.py::test_mirroring_involution_identity PASSED
-tests/test_geometry_mirroring.py::test_mirroring_preserves_histogram_identically PASSED
-tests/test_histogram_engine.py::test_histogram_bins_count_and_range PASSED
-tests/test_histogram_engine.py::test_histogram_total_pixel_sum_matches PASSED
-tests/test_histogram_engine.py::test_histogram_pure_colors PASSED
-tests/test_histogram_engine.py::test_image_stats_metrics PASSED
-tests/test_morphology_dilation.py::test_dilation_expands_white_foreground PASSED
-tests/test_morphology_dilation.py::test_dilation_kernel_size_impact PASSED
-tests/test_morphology_dilation.py::test_dilation_kernel_shapes_differ PASSED
-tests/test_morphology_dilation.py::test_dilation_iterations_impact PASSED
-tests/test_morphology_erosion.py::test_erosion_shrinks_white_foreground PASSED
-tests/test_morphology_erosion.py::test_erosion_kernel_size_impact PASSED
-tests/test_morphology_erosion.py::test_erosion_kernel_shapes_differ PASSED
-tests/test_morphology_erosion.py::test_erosion_iterations_impact PASSED
-tests/test_morphology_erosion.py::test_erosion_grayscale_mode PASSED
-tests/test_pipeline_engine.py::test_pipeline_sequential_execution PASSED
-tests/test_pipeline_engine.py::test_pipeline_disabled_step_skipped PASSED
-tests/test_pipeline_engine.py::test_pipeline_reordering_changes_result PASSED
-tests/test_pipeline_engine.py::test_pipeline_handles_in_development_gracefully PASSED
-
-======================== 31 passed in 0.78s ========================
-```
+Ringkasan hasil pengujian: `74 passed in 1.36s` (mencakup validasi matematis 14 operasi, endpoint REST API, ruang warna RGB/RGBA/Grayscale, performa ukuran citra, dan ekspor PNG/JPG/WEBP).
 
 ---
 
@@ -221,7 +227,7 @@ Rekomendasi arsitektur produksi:
    - File konfigurasi `backend/render.yaml` dan `backend/Dockerfile` telah disediakan.
    - Atur `ALLOWED_ORIGINS` untuk mengizinkan domain Vercel frontend.
 
-Dokumentasi detail deployment dapat dibaca pada [PANDUAN_DEPLOYMENT.md](file:///D:/Projects/laboratorium-pengolahan-citra/docs/PANDUAN_DEPLOYMENT.md).
+Dokumentasi detail deployment dapat dibaca pada [PANDUAN_DEPLOYMENT.md](docs/PANDUAN_DEPLOYMENT.md).
 
 ---
 

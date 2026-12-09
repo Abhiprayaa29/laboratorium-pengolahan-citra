@@ -1,0 +1,333 @@
+{
+  "input_sample_color": {
+    "min_intensity": 0,
+    "max_intensity": 255,
+    "mean": 129.79,
+    "std_dev": 82.19,
+    "total_pixels": 591872,
+    "width": 1024,
+    "height": 578,
+    "channels": 3,
+    "is_grayscale": false
+  },
+  "input_shape": [
+    578,
+    1024,
+    3
+  ],
+  "operations": [
+    {
+      "index": 1,
+      "id": "intensity_grayscale",
+      "name": "Grayscale (Keabuan)",
+      "owner": "Modul 1",
+      "category": "Transformasi Warna dan Intensitas",
+      "default_config": {
+        "method": "luminance"
+      },
+      "output_file": "01_intensity_grayscale.png",
+      "stats": {
+        "min_intensity": 0,
+        "max_intensity": 255,
+        "mean": 129.44,
+        "std_dev": 82.17,
+        "total_pixels": 591872,
+        "width": 1024,
+        "height": 578,
+        "channels": 3,
+        "is_grayscale": false
+      }
+    },
+    {
+      "index": 2,
+      "id": "intensity_negative",
+      "name": "Citra Negatif (Negative)",
+      "owner": "Modul 1",
+      "category": "Transformasi Warna dan Intensitas",
+      "default_config": {},
+      "output_file": "02_intensity_negative.png",
+      "stats": {
+        "min_intensity": 0,
+        "max_intensity": 255,
+        "mean": 125.21,
+        "std_dev": 82.19,
+        "total_pixels": 591872,
+        "width": 1024,
+        "height": 578,
+        "channels": 3,
+        "is_grayscale": false
+      }
+    },
+    {
+      "index": 3,
+      "id": "intensity_sepia",
+      "name": "Efek Sepia (Sepia Tone)",
+      "owner": "Modul 1",
+      "category": "Transformasi Warna dan Intensitas",
+      "default_config": {
+        "intensity": 1.0
+      },
+      "output_file": "03_intensity_sepia.png",
+      "stats": {
+        "min_intensity": 0,
+        "max_intensity": 253,
+        "mean": 147.78,
+        "std_dev": 87.06,
+        "total_pixels": 591872,
+        "width": 1024,
+        "height": 578,
+        "channels": 3,
+        "is_grayscale": false
+      }
+    },
+    {
+      "index": 4,
+      "id": "intensity_brightness",
+      "name": "Kecerahan (Brightness Adjustment)",
+      "owner": "Modul 1",
+      "category": "Transformasi Warna dan Intensitas",
+      "default_config": {
+        "beta": 30
+      },
+      "output_file": "04_intensity_brightness.png",
+      "stats": {
+        "min_intensity": 30,
+        "max_intensity": 255,
+        "mean": 153.98,
+        "std_dev": 75.74,
+        "total_pixels": 591872,
+        "width": 1024,
+        "height": 578,
+        "channels": 3,
+        "is_grayscale": false
+      }
+    },
+    {
+      "index": 5,
+      "id": "filter_blur",
+      "name": "Pengaburan (Gaussian Blur)",
+      "owner": "Modul 2",
+      "category": "Filter dan Efek Visual",
+      "default_config": {
+        "kernel_size": 5,
+        "sigma": 1.0
+      },
+      "output_file": "05_filter_blur.png",
+      "stats": {
+        "min_intensity": 0,
+        "max_intensity": 255,
+        "mean": 129.79,
+        "std_dev": 75.74,
+        "total_pixels": 591872,
+        "width": 1024,
+        "height": 578,
+        "channels": 3,
+        "is_grayscale": false
+      }
+    },
+    {
+      "index": 6,
+      "id": "filter_sharpen",
+      "name": "Penajaman (Sharpening)",
+      "owner": "Modul 2",
+      "category": "Filter dan Efek Visual",
+      "default_config": {
+        "strength": 1.0
+      },
+      "output_file": "06_filter_sharpen.png",
+      "stats": {
+        "min_intensity": 0,
+        "max_intensity": 255,
+        "mean": 130.07,
+        "std_dev": 90.07,
+        "total_pixels": 591872,
+        "width": 1024,
+        "height": 578,
+        "channels": 3,
+        "is_grayscale": false
+      }
+    },
+    {
+      "index": 7,
+      "id": "filter_emboss",
+      "name": "Efek Timbul (Emboss)",
+      "owner": "Modul 2",
+      "category": "Filter dan Efek Visual",
+      "default_config": {
+        "direction": "top_left"
+      },
+      "output_file": "07_filter_emboss.png",
+      "stats": {
+        "min_intensity": 0,
+        "max_intensity": 255,
+        "mean": 203.52,
+        "std_dev": 75.01,
+        "total_pixels": 591872,
+        "width": 1024,
+        "height": 578,
+        "channels": 3,
+        "is_grayscale": false
+      }
+    },
+    {
+      "index": 8,
+      "id": "filter_sketch",
+      "name": "Efek Sketsa Pensil (Pencil Sketch)",
+      "owner": "Modul 2",
+      "category": "Filter dan Efek Visual",
+      "default_config": {
+        "blur_radius": 21
+      },
+      "output_file": "08_filter_sketch.png",
+      "stats": {
+        "min_intensity": 0,
+        "max_intensity": 255,
+        "mean": 215.95,
+        "std_dev": 77.2,
+        "total_pixels": 591872,
+        "width": 1024,
+        "height": 578,
+        "channels": 3,
+        "is_grayscale": false
+      }
+    },
+    {
+      "index": 9,
+      "id": "morphology_erosion",
+      "name": "Erosi (Erosion)",
+      "owner": "Modul 3",
+      "category": "Operasi Morfologi dan Geometri",
+      "default_config": {
+        "kernel_shape": "rect",
+        "kernel_size": 3,
+        "iterations": 1,
+        "mode": "rgb"
+      },
+      "output_file": "09_morphology_erosion.png",
+      "stats": {
+        "min_intensity": 0,
+        "max_intensity": 255,
+        "mean": 108.51,
+        "std_dev": 82.14,
+        "total_pixels": 591872,
+        "width": 1024,
+        "height": 578,
+        "channels": 3,
+        "is_grayscale": false
+      }
+    },
+    {
+      "index": 10,
+      "id": "morphology_dilation",
+      "name": "Dilasi (Dilation)",
+      "owner": "Modul 3",
+      "category": "Operasi Morfologi dan Geometri",
+      "default_config": {
+        "kernel_shape": "rect",
+        "kernel_size": 3,
+        "iterations": 1,
+        "mode": "rgb"
+      },
+      "output_file": "10_morphology_dilation.png",
+      "stats": {
+        "min_intensity": 0,
+        "max_intensity": 255,
+        "mean": 150.31,
+        "std_dev": 80.16,
+        "total_pixels": 591872,
+        "width": 1024,
+        "height": 578,
+        "channels": 3,
+        "is_grayscale": false
+      }
+    },
+    {
+      "index": 11,
+      "id": "geometry_mirroring",
+      "name": "Pencerminan (Mirroring)",
+      "owner": "Modul 3",
+      "category": "Operasi Morfologi dan Geometri",
+      "default_config": {
+        "axis": "horizontal"
+      },
+      "output_file": "11_geometry_mirroring.png",
+      "stats": {
+        "min_intensity": 0,
+        "max_intensity": 255,
+        "mean": 129.79,
+        "std_dev": 82.19,
+        "total_pixels": 591872,
+        "width": 1024,
+        "height": 578,
+        "channels": 3,
+        "is_grayscale": false
+      }
+    },
+    {
+      "index": 12,
+      "id": "segmentation_threshold",
+      "name": "Penambangan Citra (Thresholding)",
+      "owner": "Modul 4",
+      "category": "Segmentasi, Histogram, dan Deteksi Tepi",
+      "default_config": {
+        "thresh": 128,
+        "type": "binary"
+      },
+      "output_file": "12_segmentation_threshold.png",
+      "stats": {
+        "min_intensity": 0,
+        "max_intensity": 255,
+        "mean": 124.43,
+        "std_dev": 127.46,
+        "total_pixels": 591872,
+        "width": 1024,
+        "height": 578,
+        "channels": 3,
+        "is_grayscale": false
+      }
+    },
+    {
+      "index": 13,
+      "id": "histogram_equalization",
+      "name": "Ekualisasi Histogram (Histogram Equalization)",
+      "owner": "Modul 4",
+      "category": "Segmentasi, Histogram, dan Deteksi Tepi",
+      "default_config": {},
+      "output_file": "13_histogram_equalization.png",
+      "stats": {
+        "min_intensity": 0,
+        "max_intensity": 255,
+        "mean": 123.98,
+        "std_dev": 76.58,
+        "total_pixels": 591872,
+        "width": 1024,
+        "height": 578,
+        "channels": 3,
+        "is_grayscale": false
+      }
+    },
+    {
+      "index": 14,
+      "id": "edge_detection_sobel",
+      "name": "Deteksi Tepi Sobel (Sobel Edge Detection)",
+      "owner": "Modul 4",
+      "category": "Segmentasi, Histogram, dan Deteksi Tepi",
+      "default_config": {
+        "kernel_size": 3,
+        "thresh": 100
+      },
+      "output_file": "14_edge_detection_sobel.png",
+      "stats": {
+        "min_intensity": 0,
+        "max_intensity": 255,
+        "mean": 75.25,
+        "std_dev": 116.3,
+        "total_pixels": 591872,
+        "width": 1024,
+        "height": 578,
+        "channels": 3,
+        "is_grayscale": false
+      }
+    }
+  ]
+}
